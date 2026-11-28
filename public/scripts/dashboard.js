@@ -1,4 +1,5 @@
 import { requestAPI } from "./api.js";
+import { createBmiChart } from "./bmi_explorer.js";
 
 const status = document.getElementById("dashboardStatus");
 
@@ -16,59 +17,6 @@ function requireRows(rows, name) {
     throw new Error(`${name} contains no chart data`);
   }
   return rows;
-}
-
-function createBmiChart(rows) {
-  const ageOrder = ["under 20", "20-39", "40-59", "60+"];
-  const ageGroups = [...new Set(rows.map((row) => row.age_group))].sort(
-    (a, b) => ageOrder.indexOf(a) - ageOrder.indexOf(b),
-  );
-  const periods = [...new Set(rows.map((row) => row.period_label))];
-  const filter = document.getElementById("bmiPeriodFilter");
-
-  for (const period of periods) {
-    const option = document.createElement("option");
-    option.value = period;
-    option.textContent = period;
-    filter.append(option);
-  }
-
-  const chart = new Chart(document.getElementById("bmiChart"), {
-    type: "bar",
-    data: { labels: ageGroups, datasets: [] },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: "index", intersect: false },
-      scales: {
-        y: { beginAtZero: true, title: { display: true, text: "BMI" } },
-      },
-    },
-  });
-
-  function update() {
-    const selectedPeriod = filter.value;
-    const visiblePeriods = selectedPeriod ? [selectedPeriod] : periods;
-    chart.data.datasets = visiblePeriods.map((period, index) => ({
-      label: period,
-      data: ageGroups.map(
-        (ageGroup) =>
-          rows.find(
-            (row) => row.period_label === period && row.age_group === ageGroup,
-          )?.avg_bmi ?? null,
-      ),
-      backgroundColor: [
-        "rgba(31, 119, 111, 0.78)",
-        "rgba(59, 130, 180, 0.78)",
-        "rgba(217, 139, 54, 0.78)",
-        "rgba(129, 97, 166, 0.78)",
-      ][index % 4],
-    }));
-    chart.update();
-  }
-
-  filter.addEventListener("change", update);
-  update();
 }
 
 function createDrugChart(rows) {

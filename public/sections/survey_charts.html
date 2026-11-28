@@ -1,24 +1,47 @@
 <section class="chart-grid" aria-label="Survey insights">
-  <article class="chart-card" aria-labelledby="bmiTitle">
+  <article class="chart-card chart-card-wide bmi-card" aria-labelledby="bmiTitle">
     <div class="card-heading">
       <div>
-        <h2 id="bmiTitle">Average BMI by age and survey period</h2>
-        <p>Compare average body mass index across age groups.</p>
+        <h2 id="bmiTitle">BMI trends and distribution</h2>
+        <p>Compare age groups over time or choose a survey period to see how BMI varies within each group.</p>
       </div>
-      <label class="control">
-        <span>Survey period</span>
-        <select id="bmiPeriodFilter">
-          <option value="">All periods</option>
-        </select>
-      </label>
+      <div class="control-row">
+        <label class="control">
+          <span>Survey period</span>
+          <select id="bmiPeriodFilter" disabled>
+            <option value="">All periods</option>
+          </select>
+        </label>
+        <label class="control">
+          <span>Age group</span>
+          <select id="bmiAgeFilter" disabled>
+            <option value="">All age groups</option>
+          </select>
+        </label>
+      </div>
     </div>
-    <div class="chart-frame">
-      <canvas
-        id="bmiChart"
-        role="img"
-        aria-label="Average BMI by age group and survey period"
-      ></canvas>
+    <dl id="bmiSummary" class="bmi-summary" hidden>
+      <div><dt>Participants with BMI</dt><dd id="bmiMeasured"></dd></div>
+      <div><dt>BMI coverage</dt><dd id="bmiCoverage"></dd></div>
+    </dl>
+    <p id="bmiViewDescription" class="bmi-note bmi-view-description" role="status"></p>
+    <div class="chart-frame" id="bmiFrame">
+      <canvas id="bmiChart" role="img" aria-label="BMI by age group and survey period"></canvas>
     </div>
+    <details class="bmi-details" id="bmiDetails" hidden>
+      <summary>View exact BMI statistics</summary>
+      <div class="bmi-table-wrap" tabindex="0" role="region" aria-label="BMI statistics by survey period and age">
+        <table class="bmi-table">
+          <thead><tr>
+            <th scope="col">Survey period</th><th scope="col">Age group</th>
+            <th scope="col">Participants with BMI</th><th scope="col">BMI coverage</th>
+            <th scope="col">Mean BMI</th><th scope="col">Median BMI</th><th scope="col">Middle 50%</th>
+          </tr></thead>
+          <tbody id="bmiStatistics"></tbody>
+        </table>
+      </div>
+      <p class="bmi-note">BMI is measured in kg/m². Coverage uses loaded participants with a recorded age. Statistics are unweighted.</p>
+    </details>
   </article>
 
   <article class="chart-card" aria-labelledby="medicationTitle">
