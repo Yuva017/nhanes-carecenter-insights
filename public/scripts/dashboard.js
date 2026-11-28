@@ -1,6 +1,7 @@
 import { requestAPI } from "./api.js";
 import { createBmiChart } from "./bmi_explorer.js";
 import { createDrugChart } from "./drug_class_chart.js";
+import { createCoverageChart, createDietaryChart, createMedicationCoverageChart, createSystolicChart } from "./survey_stories.js";
 
 const status = document.getElementById("dashboardStatus");
 
@@ -20,128 +21,14 @@ function requireRows(rows, name) {
   return rows;
 }
 
-function createDietaryChart(rows) {
-  new Chart(document.getElementById("dietaryChart"), {
-    type: "bar",
-    data: {
-      labels: rows.map((row) => row.period_label),
-      datasets: [
-        {
-          label: "Participants",
-          data: rows.map((row) => row.participants),
-          backgroundColor: "rgba(59, 130, 180, 0.72)",
-          yAxisID: "participants",
-        },
-        {
-          type: "line",
-          label: "Average dietary amount",
-          data: rows.map((row) => row.avg_dietary_amount),
-          borderColor: "rgb(217, 139, 54)",
-          backgroundColor: "rgb(217, 139, 54)",
-          tension: 0.25,
-          yAxisID: "amount",
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: "index", intersect: false },
-      scales: {
-        participants: {
-          beginAtZero: true,
-          position: "left",
-          title: { display: true, text: "Participants" },
-        },
-        amount: {
-          beginAtZero: true,
-          position: "right",
-          grid: { drawOnChartArea: false },
-          title: { display: true, text: "Average amount" },
-        },
-      },
-    },
-  });
-}
-
-function createCoverageChart(rows) {
-  new Chart(document.getElementById("coverageChart"), {
-    type: "line",
-    data: {
-      labels: rows.map((row) => row.period_label),
-      datasets: [
-        { label: "Loaded participants", data: rows.map((row) => row.participants), borderColor: "#253d56" },
-        { label: "With BMI", data: rows.map((row) => row.with_bmi), borderColor: "#26766e" },
-        { label: "With systolic BP", data: rows.map((row) => row.with_systolic), borderColor: "#b06b26" },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: "index", intersect: false },
-      scales: { y: { beginAtZero: true, title: { display: true, text: "Participants" } } },
-    },
-  });
-}
-
-function createSystolicChart(rows) {
-  new Chart(document.getElementById("systolicChart"), {
-    type: "bar",
-    data: {
-      labels: rows.map((row) => row.age_group),
-      datasets: [{
-        label: "Average systolic BP",
-        data: rows.map((row) => row.avg_systolic),
-        backgroundColor: "#3b82b4",
-      }],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      scales: { y: { beginAtZero: true, title: { display: true, text: "mmHg" } } },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: { afterLabel: ({ dataIndex }) => `Records: ${rows[dataIndex].observations}` },
-        },
-      },
-    },
-  });
-}
-
-function createMedicationCoverageChart(rows) {
-  const bandColors = {
-    "No linked entries": "#aebbc4",
-    "1 entry": "#26766e",
-    "2 entries": "#3b82b4",
-    "3+ entries": "#b06b26",
-  };
-  new Chart(document.getElementById("medicationCoverageChart"), {
-    type: "doughnut",
-    data: {
-      labels: rows.map((row) => row.entry_band),
-      datasets: [{
-        label: "Participants",
-        data: rows.map((row) => row.participants),
-        backgroundColor: rows.map((row) => bandColors[row.entry_band]),
-      }],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { position: "bottom" } },
-    },
-  });
-}
-
 async function initializeDashboard() {
   const charts = [
     ["bmi_by_age_cycle", "bmiChart", createBmiChart],
     ["meds_by_age_cycle", "drugChart", createDrugChart],
-    ["dietary_by_cycle", "dietaryChart", createDietaryChart],
+    ["energy_by_cycle", "dietaryChart", createDietaryChart],
     ["coverage_by_cycle", "coverageChart", createCoverageChart],
-    ["systolic_by_age", "systolicChart", createSystolicChart],
-    ["medication_records_per_participant", "medicationCoverageChart", createMedicationCoverageChart],
+    ["systolic_percentiles_by_age", "systolicChart", createSystolicChart],
+    ["medication_entry_distribution", "medicationCoverageChart", createMedicationCoverageChart],
   ];
   const outcomes = await Promise.allSettled(charts.map(async ([dataset, canvas, draw]) => {
     try {

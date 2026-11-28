@@ -17,9 +17,12 @@ ANALYTICS = {
     "meds_by_drug_class": "dashboard/medication_use_by_drug_class.sql",
     "meds_by_age_cycle": "dashboard/medication_use_by_age_cycle.sql",
     "dietary_by_cycle": "dashboard/dietary_intake_by_cycle.sql",
+    "energy_by_cycle": "dashboard/energy_by_cycle.sql",
     "coverage_by_cycle": "dashboard/coverage_by_cycle.sql",
     "systolic_by_age": "dashboard/systolic_by_age.sql",
+    "systolic_percentiles_by_age": "dashboard/systolic_percentiles_by_age.sql",
     "medication_records_per_participant": "dashboard/medication_records_per_participant.sql",
+    "medication_entry_distribution": "dashboard/medication_entry_distribution.sql",
 }
 
 
