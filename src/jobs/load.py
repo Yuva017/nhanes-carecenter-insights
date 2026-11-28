@@ -1,4 +1,4 @@
-"""Layer 3: stage transformed frames, then populate final relations."""
+"""Stage transformed NHANES records and load the project tables."""
 
 from pathlib import Path
 from typing import Callable, Iterator
@@ -127,20 +127,15 @@ def _stage_module(
 
 
 def run_pipeline(config: dict) -> None:
-    raw_dir = Path(config["root"]) / config["data"]["raw_dir"]
+    root = Path(config["root"])
+    raw_dir = root / config["data"]["raw_dir"]
     cycles = config["pipeline"]["cycles"]
     max_participants = config["pipeline"].get("max_participants")
     max_rows = config["pipeline"].get("max_rows_per_module")
     engine = get_engine()
     ensure_staging(engine)
 
-    demographics_source = extract_module(
-        raw_dir,
-        "demographics",
-        cycles,
-        MODULE_COLUMNS["demographics"],
-        max_rows=max_rows,
-    )
+    demographics_source = _module_frame(raw_dir, "demographics", cycles, max_rows)
     participants = transform_participant(demographics_source, max_participants)
     if participants.empty:
         raise ValueError("no participants were found in the selected survey cycles")
@@ -255,11 +250,8 @@ def run_pipeline(config: dict) -> None:
     _stage_chunks(engine, "chemical_comment", comment_chunks)
     del dictionary, chemical_metadata
 
-    weight_columns = [
-        column
-        for column in WEIGHT_FIELDS
-        if column in pd.read_csv(raw_dir / "weights_clean.csv", nrows=0).columns
-    ]
+    weight_header = pd.read_csv(raw_dir / "weights_clean.csv", nrows=0).columns
+    weight_columns = [column for column in WEIGHT_FIELDS if column in weight_header]
     weight_chunks = (
         transform_weights(chunk, participant_ids)
         for chunk in iter_module_chunks(
@@ -273,4 +265,4 @@ def run_pipeline(config: dict) -> None:
     )
     _stage_chunks(engine, "survey_weight", weight_chunks)
 
-    run_sql_file(engine, Path(config["root"]) / "database" / "load.sql")
+    run_sql_file(engine, root / "database" / "load.sql")

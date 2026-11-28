@@ -1,4 +1,3 @@
--- Keep participants with no linked entries in the denominator.
 WITH entry_counts AS (
     SELECT participant_id, COUNT(*) AS entries
     FROM medication_entry

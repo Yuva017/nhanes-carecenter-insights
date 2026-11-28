@@ -2,7 +2,7 @@
   <div class="card-heading">
     <div>
       <h2 id="validationTitle">Database validation</h2>
-      <p>Run the project’s SQL exercises in PostgreSQL using temporary sample data.</p>
+      <p>Run a check, review the results, and inspect the executed SQL.</p>
     </div>
   </div>
 
@@ -10,19 +10,37 @@
     <label class="control">
       <span>Validation exercise</span>
       <select id="validationExercise">
-        <option value="schema">Schema and constraints</option>
-        <option value="queries">SQL queries and joins</option>
-        <option value="transactions">Functions, procedures, triggers, and transactions</option>
-        <option value="normalization">Normalization</option>
-        <option value="concurrency">Concurrency and locking schedules</option>
-        <option value="performance">Indexes and query plans</option>
+        <optgroup label="SQL testing">
+          <option value="project-counts">Live record counts</option>
+          <option value="project-queries">SQL operations on sample data</option>
+          <option value="project-transaction">
+            Medication trigger and rollback
+          </option>
+          <option value="project-indexes">
+            Three queries before and after indexing
+          </option>
+        </optgroup>
+        <optgroup label="Database validations">
+          <option value="schema">Schema and constraints</option>
+          <option value="queries">SQL queries and joins</option>
+          <option value="transactions">
+            Functions, procedures, triggers, and transactions
+          </option>
+          <option value="normalization">Normalization</option>
+          <option value="concurrency">Concurrency and locking schedules</option>
+          <option value="performance">Indexes and query plans</option>
+        </optgroup>
       </select>
     </label>
     <button id="validationRun" type="submit" disabled>Run exercise</button>
   </form>
-  <p id="validationStatus" class="status validation-status" role="status" hidden></p>
+  <output
+    id="validationStatus"
+    class="status validation-status"
+    hidden
+  ></output>
   <div id="validationResults" class="validation-results" hidden>
-    <p class="validation-source">SQL file <code id="validationSource"></code></p>
+    <p class="validation-source">Source <code id="validationSource"></code></p>
     <div id="validationOutputs"></div>
   </div>
 </section>

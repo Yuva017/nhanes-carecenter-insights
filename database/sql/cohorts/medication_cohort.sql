@@ -1,4 +1,3 @@
--- Compare drug classes within the same loaded, unweighted participant cohort.
 CREATE FUNCTION pg_temp.medication_cohort_summary(
     selected_cycle integer, minimum_age integer, maximum_age integer
 )

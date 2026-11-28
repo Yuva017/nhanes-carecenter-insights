@@ -1,0 +1,4 @@
+participant_id,body_mass_index,systolic_bp
+CARE_SAMPLE_01,22.5,109
+CARE_SAMPLE_02,28.7,126
+CARE_SAMPLE_03,31.2,145

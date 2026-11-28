@@ -1,5 +1,3 @@
--- Fixed synthetic records for the dashboard operation. The caller rolls back
--- the outer transaction. All writes and routines explicitly target pg_temp.
 CREATE TEMP TABLE workbench_case (
     case_id integer PRIMARY KEY,
     status text NOT NULL

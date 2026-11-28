@@ -1,5 +1,3 @@
--- Lectures 3, 4, 10. Data changes, routines, Row triggers, and atomicity.
--- All data and catalog objects in this lab are scoped to the database session.
 INSERT INTO participant VALUES (105, 11, 29) RETURNING *;
 INSERT INTO physiological_profile VALUES (105, 24.2) RETURNING *;
 UPDATE participant SET age_years = age_years + 1 WHERE participant_id = 105 RETURNING *;
@@ -49,7 +47,6 @@ CREATE TRIGGER validate_medication
 BEFORE INSERT OR UPDATE OF drug_code ON medication_entry
 FOR EACH ROW EXECUTE FUNCTION pg_temp.validate_medication();
 
--- Statement-level AFTER trigger. An UPDATE of several rows emits one audit event.
 CREATE TEMP TABLE medication_audit (operation text NOT NULL);
 CREATE FUNCTION pg_temp.audit_medication_statement() RETURNS trigger
 LANGUAGE plpgsql AS $$
@@ -68,7 +65,6 @@ INSERT INTO medication_entry (participant_id, source_row_no, drug_code) VALUES (
 COMMIT;
 SELECT operation, COUNT(*) FROM medication_audit GROUP BY operation ORDER BY operation;
 
--- SAVEPOINT rollback allows the outer transaction to continue.
 BEGIN;
 SAVEPOINT before_edit;
 UPDATE participant SET age_years = 90 WHERE participant_id = 104;
@@ -76,7 +72,6 @@ ROLLBACK TO SAVEPOINT before_edit;
 SELECT age_years AS age_after_savepoint_rollback FROM participant WHERE participant_id = 104;
 COMMIT;
 
--- An exception block rolls back its earlier successful write as well as the rejected write.
 DO $$
 BEGIN
     BEGIN
@@ -95,7 +90,6 @@ SELECT p.age_years AS age_after_trigger_failure,
        (SELECT COUNT(*) FROM medication_audit) AS committed_audit_rows
 FROM participant AS p WHERE participant_id = 104;
 
--- CHECK, UNIQUE and FK failures. Each is caught explicitly so the lab continues.
 DO $$
 BEGIN
     BEGIN

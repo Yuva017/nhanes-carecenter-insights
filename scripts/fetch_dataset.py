@@ -42,8 +42,6 @@ def main() -> None:
             continue
 
         downloaded = Path(kagglehub.dataset_download(DATASET, path=filename))
-        if not downloaded.is_file():
-            raise FileNotFoundError(f"KaggleHub did not return a file for {filename}")
         shutil.copy2(downloaded, destination)
         print(f"Downloaded {filename} to {destination}")
 

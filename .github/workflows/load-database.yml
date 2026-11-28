@@ -33,10 +33,15 @@ jobs:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: python -m scripts.fetch_dataset
 
-      - name: Load configured dataset sample into PostgreSQL
+      - name: Initialize schema and load all survey periods
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: python -m scripts.run_pipeline
+        run: |
+          python - <<'PYTHON'
+          from src.db import get_engine, run_sql_file
+          run_sql_file(get_engine(), "database/create.sql")
+          PYTHON
+          python -m scripts.run_pipeline --full
 
       - name: Show loaded table counts
         env:

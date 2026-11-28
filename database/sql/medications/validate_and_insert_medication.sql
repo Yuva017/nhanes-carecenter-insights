@@ -28,12 +28,5 @@ CREATE OR REPLACE FUNCTION insert_medication_safe(
 BEGIN
     INSERT INTO medication_entry (participant_id, source_row_no, drug_code, duration_days)
     VALUES (p_participant, p_row_no, p_drug, p_days);
-EXCEPTION WHEN others THEN
-    INSERT INTO transaction_log (operation, error_message)
-    VALUES ('insert_medication_safe(' || p_participant || ')', SQLERRM);
-    RAISE;
 END;
 $$ LANGUAGE plpgsql;
-
--- Fails validation, leaves the medication row uninserted, and re-raises:
--- SELECT insert_medication_safe('<existing participant>', 1, 'BADCODE999', 30);

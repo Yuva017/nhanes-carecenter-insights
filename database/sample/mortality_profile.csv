@@ -1,0 +1,4 @@
+participant_id,vital_status,followup_months
+CARE_SAMPLE_01,0,215
+CARE_SAMPLE_02,0,60
+CARE_SAMPLE_03,1,24

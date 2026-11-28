@@ -1,15 +1,27 @@
--- Create a participant and demographic profile.
+BEGIN;
+
 INSERT INTO participant (participant_id, source_seqn, cycle_id)
-VALUES ('TEST0000001', 999999, 2015);
+VALUES (
+    'CARE_DEMO_CRUD', 999999,
+    (SELECT cycle_id FROM survey_cycle ORDER BY start_year, cycle_id LIMIT 1)
+)
+RETURNING participant_id, cycle_id;
 
 INSERT INTO demographic_profile (participant_id, age_years, sex_code, race_code, poverty_ratio)
-VALUES ('TEST0000001', 34, 'male', 'nh_white', 2.5);
+VALUES ('CARE_DEMO_CRUD', 34, 'male', 'nh_white', 2.5)
+RETURNING participant_id, age_years;
 
--- Update a reported age.
 UPDATE demographic_profile
 SET age_years = 35
-WHERE participant_id = 'TEST0000001';
+WHERE participant_id = 'CARE_DEMO_CRUD'
+RETURNING participant_id, age_years;
 
--- Remove a participant and its dependent profiles.
 DELETE FROM participant
-WHERE participant_id = 'TEST0000001';
+WHERE participant_id = 'CARE_DEMO_CRUD'
+RETURNING participant_id;
+
+SELECT COUNT(*) AS dependent_profiles_after_delete
+FROM demographic_profile
+WHERE participant_id = 'CARE_DEMO_CRUD';
+
+COMMIT;

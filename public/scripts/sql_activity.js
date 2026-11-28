@@ -35,9 +35,17 @@ export function recordSQLActivity(label, queries, requestFailed) {
   const statements = queries.filter((query) => typeof query?.sql === "string");
   const group = element("details");
   const heading = element("summary", label);
-  const failures = statements.filter((query) => query.status === "failed").length;
-  const outcome = requestFailed ? "Request failed" : failures ? "SQL error handled" : "Completed";
-  heading.append(element("small", `${outcome} · ${dateFormat.format(new Date())}`));
+  const failures = statements.filter(
+    (query) => query.status === "failed",
+  ).length;
+  const outcome = requestFailed
+    ? "Request failed"
+    : failures
+      ? "SQL error handled"
+      : "Completed";
+  heading.append(
+    element("small", `${outcome} · ${dateFormat.format(new Date())}`),
+  );
   group.append(heading);
 
   if (statements.length === 0) {
@@ -47,7 +55,9 @@ export function recordSQLActivity(label, queries, requestFailed) {
     const failed = status === "failed";
     const detail = element("details", undefined, "sql-statement");
     const command = sql.replace(/^(?:--[^\n]*\n\s*)+/, "").split(/\s+/, 1)[0];
-    detail.append(element("summary", `${failed ? "Failed" : "Executed"} · ${command}`));
+    detail.append(
+      element("summary", `${failed ? "Failed" : "Executed"} · ${command}`),
+    );
     const block = element("pre");
     block.append(element("code", sql));
     detail.append(block);
@@ -55,7 +65,8 @@ export function recordSQLActivity(label, queries, requestFailed) {
     group.append(detail);
   }
 
-  group.open = history.children.length === 0 || statements.length > 1 || requestFailed;
+  group.open =
+    history.children.length === 0 || statements.length > 1 || requestFailed;
   const item = element("li");
   item.append(group);
   history.prepend(item);
@@ -73,7 +84,11 @@ clear.addEventListener("click", () => {
   updateCount();
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !panel.hidden && panel.contains(document.activeElement)) {
+  if (
+    event.key === "Escape" &&
+    !panel.hidden &&
+    panel.contains(document.activeElement)
+  ) {
     setExpanded(false, true);
   }
 });

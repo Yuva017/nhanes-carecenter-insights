@@ -1,5 +1,3 @@
--- Bulk load: staging tables -> final relations
--- Staging tables are populated by src/jobs/load.py via pandas to_sql.
 TRUNCATE survey_weight, chemical_comment, chemical_result, medication_entry,
          dietary_entry, survey_cycle, participant, demographic_profile,
          mortality_profile, questionnaire_profile, occupation_profile,

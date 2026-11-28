@@ -136,3 +136,4 @@ def test_long_transforms_keep_only_selected_participants_and_values():
         {"weight_code": "WTMEC2YR", "weight_value": 1.5}
     ]
     assert dietary["source_row_no"].tolist() == [1, 2]
+ 

@@ -5,9 +5,13 @@ from typing import Literal
 from sqlparse import split
 
 from .database_validation import VALIDATION_SCRIPT
+from .project_validation import PROJECT_CHECKS
 from .sql_activity import capture_sql
 
-ValidationExercise = Literal["schema", "queries", "transactions", "normalization", "concurrency", "performance"]
+ValidationExercise = Literal[
+    "schema", "queries", "transactions", "normalization", "concurrency", "performance",
+    "project-counts", "project-queries", "project-transaction", "project-indexes",
+]
 SCHEMA_FILE = "schema/relational_schema.sql"
 EXERCISES = {
     "schema": (SCHEMA_FILE,),
@@ -21,15 +25,17 @@ PREVIEW_ROWS = 50
 
 
 def run_dashboard_validation(engine, exercise: ValidationExercise, queries):
-    *setup_files, exercise_file = EXERCISES[exercise]
     with engine.connect() as connection:
         connection = connection.execution_options(isolation_level="AUTOCOMMIT")
-        # Some exercises commit transactions. Closing this dedicated session
-        # removes their temporary tables, indexes, views, and routines.
         connection.detach()
         with capture_sql(connection, queries):
             connection.exec_driver_sql("SET search_path TO pg_temp, pg_catalog")
             connection.exec_driver_sql("SET statement_timeout = '10s'")
+            if exercise in PROJECT_CHECKS:
+                if exercise != "project-counts":
+                    connection.exec_driver_sql("DISCARD TEMP")
+                return PROJECT_CHECKS[exercise](connection)
+            *setup_files, exercise_file = EXERCISES[exercise]
             for setup_file in setup_files:
                 run_exercise_file(connection, setup_file, report_results=False)
             count, outputs = run_exercise_file(connection, exercise_file, report_results=True)

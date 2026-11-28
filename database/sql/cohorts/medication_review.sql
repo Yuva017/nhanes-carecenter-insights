@@ -1,4 +1,3 @@
--- Review lists belong to this request. Survey records remain read-only.
 CREATE TEMP TABLE medication_review_candidates (
     drug_class text PRIMARY KEY, participants bigint NOT NULL, entries bigint NOT NULL
 ) ON COMMIT DROP;

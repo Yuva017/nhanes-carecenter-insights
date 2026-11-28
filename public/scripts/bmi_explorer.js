@@ -1,9 +1,6 @@
-const ageBands = [
-  { key: "under 20", label: "Under 20", color: "#26766e", marker: "circle" },
-  { key: "20-39", label: "20–39", color: "#316b9e", marker: "triangle" },
-  { key: "40-59", label: "40–59", color: "#9c541e", marker: "rect" },
-  { key: "60+", label: "60+", color: "#80559e", marker: "rectRot" },
-];
+import { ageGroups } from "./age_groups.js";
+
+const ageBands = ageGroups.filter(({ key }) => key !== "unknown");
 
 const count = new Intl.NumberFormat();
 const bmi = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
@@ -128,36 +125,37 @@ function distributionChart(period, bands, findRow) {
 
 function showStatistics(periods, bands, findRow) {
   const table = document.getElementById("bmiStatistics");
-  const entries = periods.flatMap((period) => bands.flatMap((band) => {
-    const row = findRow(period, band.key);
-    if (!row) return [];
-    const tr = document.createElement("tr");
-    for (const value of [
-      period,
-      band.label,
-      `${count.format(row.observations)} of ${count.format(row.participants)}`,
-      measurementCoverage(row.observations, row.participants),
-      row.observations ? bmi.format(row.avg_bmi) : "—",
-      row.observations ? bmi.format(row.median_bmi) : "—",
-      middleHalf(row),
-    ]) {
-      tr.insertCell().textContent = value;
+  const tableRows = [];
+  const totals = { observations: 0, participants: 0 };
+  for (const period of periods) {
+    for (const band of bands) {
+      const row = findRow(period, band.key);
+      if (!row) continue;
+
+      const tableRow = document.createElement("tr");
+      for (const value of [
+        period,
+        band.label,
+        `${count.format(row.observations)} of ${count.format(row.participants)}`,
+        measurementCoverage(row.observations, row.participants),
+        row.observations ? bmi.format(row.avg_bmi) : "—",
+        row.observations ? bmi.format(row.median_bmi) : "—",
+        middleHalf(row),
+      ]) {
+        tableRow.insertCell().textContent = value;
+      }
+      tableRows.push(tableRow);
+      totals.observations += row.observations;
+      totals.participants += row.participants;
     }
-    return [{ tr, row }];
-  }));
-  table.replaceChildren(...entries.map(({ tr }) => tr));
-  return entries.reduce(
-    (total, { row }) => ({
-      observations: total.observations + row.observations,
-      participants: total.participants + row.participants,
-    }),
-    { observations: 0, participants: 0 },
-  );
+  }
+  table.replaceChildren(...tableRows);
+  return totals;
 }
 
 export function createBmiChart(rows) {
   if (!Number.isInteger(rows[0]?.observations)) {
-    throw new Error("The BMI statistics query is unavailable");
+    throw new TypeError("The BMI statistics query is unavailable");
   }
   const byPeriod = new Map();
   for (const row of rows) {
@@ -196,11 +194,13 @@ export function createBmiChart(rows) {
         : "No participants match this selection.";
       return;
     }
-    description.textContent = period
-      ? `${period} · The bars span the middle 50% of recorded BMI values.`
-      : selectedBands.length === 1
-        ? `${selectedBands[0].label} · Mean and median BMI across survey periods.`
-        : "Median BMI by age group across survey periods.";
+    let chartDescription = "Median BMI by age group across survey periods.";
+    if (period) {
+      chartDescription = `${period} · The bars span the middle 50% of recorded BMI values.`;
+    } else if (selectedBands.length === 1) {
+      chartDescription = `${selectedBands[0].label} · Mean and median BMI across survey periods.`;
+    }
+    description.textContent = chartDescription;
     canvas.setAttribute("aria-label", description.textContent);
     const config = period ? distributionChart(period, selectedBands, findRow) : trendChart(periods, selectedBands, findRow);
     chart = new Chart(canvas, config);

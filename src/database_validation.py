@@ -22,8 +22,6 @@ def run_database_validation(database: str) -> int:
     if not VALIDATION_SCRIPT.is_file():
         raise FileNotFoundError(f"SQL validation entry point is missing: {VALIDATION_SCRIPT}")
 
-    # A single session preserves temporary tables and explicit transaction
-    # boundaries, and psql resolves each include relative to run_validation.sql.
     result = subprocess.run(
         [
             client,

@@ -1,4 +1,4 @@
-"""Serve the CareCenter dashboard and its read-only aggregate queries."""
+"""Serve the CareCenter dashboard and its read only aggregate queries."""
 
 from functools import lru_cache
 import json
@@ -21,6 +21,7 @@ from .medication_cohort import AgeBand, MedicationReview, analyze_medication_coh
 from .sql_activity import capture_sql
 
 logger = logging.getLogger(__name__)
+NO_STORE = {"Cache-Control": "no-store"}
 app = FastAPI(title="CareCenter Insights")
 app.add_middleware(
     CORSMiddleware,
@@ -55,33 +56,31 @@ def dashboard_data(dataset: str, include_sql: bool = False):
         logger.warning("Could not load chart %s (%s)", dataset, type(error).__name__)
         return unavailable("Chart data is unavailable", queries)
     rows_json = rows.to_json(orient="records")
-    headers = {
-        "Cache-Control": "no-store",
-        "X-CareCenter-Data-Source": "PostgreSQL",
-    }
+    headers = {**NO_STORE, "X-CareCenter-Data-Source": "PostgreSQL"}
     if include_sql:
         return JSONResponse({"rows": json.loads(rows_json), "queries": queries}, headers=headers)
     return Response(rows_json, media_type="application/json", headers=headers)
 
 
-def unavailable(message: str, queries):
-    body = {"detail": message}
+def result_response(body, queries, *, status_code: int = 200):
     if queries is not None:
         body["queries"] = queries
-    return JSONResponse(body, status_code=503, headers={"Cache-Control": "no-store"})
+    return JSONResponse(body, status_code=status_code, headers=NO_STORE)
+
+
+def unavailable(message: str, queries):
+    return result_response({"detail": message}, queries, status_code=503)
 
 
 @app.post("/api/operations/medications/{scenario}")
 def medication_operation(scenario: Scenario, include_sql: bool = False):
     queries = [] if include_sql else None
     try:
-        operation = run_medication_operation(_engine(), scenario, queries)
-        if include_sql:
-            operation["queries"] = queries
-        return JSONResponse(operation, headers={"Cache-Control": "no-store"})
+        result = run_medication_operation(_engine(), scenario, queries)
     except (KeyError, OSError, SQLAlchemyError, RuntimeError) as error:
         logger.warning("Could not run medication operation %s (%s)", scenario, type(error).__name__)
         return unavailable("Database operations are unavailable", queries)
+    return result_response(result, queries)
 
 
 @app.get("/api/medication-cohort/options")
@@ -92,9 +91,7 @@ def medication_cohort_options(include_sql: bool = False):
     except (KeyError, OSError, SQLAlchemyError) as error:
         logger.warning("Medication cohort options unavailable (%s)", type(error).__name__)
         return unavailable("Survey periods are unavailable", queries)
-    if queries is not None:
-        result["queries"] = queries
-    return JSONResponse(result, headers={"Cache-Control": "no-store"})
+    return result_response(result, queries)
 
 
 @app.get("/api/medication-cohort")
@@ -114,9 +111,7 @@ def cohort_response(cycle_id, age_band, include_sql, review=None):
     except (KeyError, OSError, SQLAlchemyError) as error:
         logger.warning("Medication cohort unavailable (%s)", type(error).__name__)
         return unavailable("Medication cohort data is unavailable", queries)
-    if queries is not None:
-        result["queries"] = queries
-    return JSONResponse(result, headers={"Cache-Control": "no-store"})
+    return result_response(result, queries)
 
 
 @app.post("/api/validation/{exercise}")
@@ -124,21 +119,17 @@ def dashboard_validation(exercise: ValidationExercise, include_sql: bool = False
     queries = [] if include_sql else None
     try:
         result = run_dashboard_validation(_engine(), exercise, queries)
-    except (KeyError, OSError, SQLAlchemyError) as error:
+    except (KeyError, OSError, SQLAlchemyError, RuntimeError) as error:
         logger.warning("Validation exercise %s unavailable (%s)", exercise, type(error).__name__)
         return unavailable("The validation exercise could not finish. Check SQL activity and try again.", queries)
-    if queries is not None:
-        result["queries"] = queries
-    return JSONResponse(jsonable_encoder(result), headers={"Cache-Control": "no-store"})
+    return result_response(jsonable_encoder(result), queries)
 
 
 class DashboardFiles(StaticFiles):
     async def get_response(self, path, scope):
         response = await super().get_response(path, scope)
-        # Allow conditional requests while ensuring the browser checks for deploys.
         response.headers["Cache-Control"] = "no-cache"
         return response
 
 
-# Register the API and compatibility route before serving the dashboard assets.
 app.mount("/", DashboardFiles(directory=PROJECT_ROOT / "public", html=True), name="dashboard")

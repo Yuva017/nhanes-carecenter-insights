@@ -1,0 +1,4 @@
+participant_id,source_row_no,dietary_code,amount
+CARE_SAMPLE_01,1,DRXTKCAL,1684
+CARE_SAMPLE_02,1,DRXTKCAL,1810
+CARE_SAMPLE_03,1,DRXTKCAL,1975

@@ -24,13 +24,13 @@
       <div><dt>Participants with BMI</dt><dd id="bmiMeasured"></dd></div>
       <div><dt>BMI coverage</dt><dd id="bmiCoverage"></dd></div>
     </dl>
-    <p id="bmiViewDescription" class="bmi-note bmi-view-description" role="status"></p>
+    <output id="bmiViewDescription" class="bmi-note bmi-view-description"></output>
     <div class="chart-frame" id="bmiFrame">
-      <canvas id="bmiChart" role="img" aria-label="BMI by age group and survey period"></canvas>
+      <canvas id="bmiChart" aria-label="BMI by age group and survey period">BMI by age group and survey period</canvas>
     </div>
     <details class="bmi-details" id="bmiDetails" hidden>
       <summary>View exact BMI statistics</summary>
-      <div class="bmi-table-wrap" tabindex="0" role="region" aria-label="BMI statistics by survey period and age">
+      <section class="bmi-table-wrap" aria-label="BMI statistics by survey period and age">
         <table class="bmi-table">
           <thead><tr>
             <th scope="col">Survey period</th><th scope="col">Age group</th>
@@ -81,12 +81,12 @@
         </select>
       </label>
     </fieldset>
-    <p id="drugChartStatus" class="status drug-chart-status" role="status" hidden></p>
-    <div class="drug-plot-scroll" id="drugPlot" tabindex="0" role="region" aria-label="Medication chart">
+    <output id="drugChartStatus" class="status drug-chart-status" hidden></output>
+    <section class="drug-plot-scroll" id="drugPlot" aria-label="Medication chart">
       <div class="chart-frame" id="drugFrame">
-        <canvas id="drugChart" role="img" aria-label="Medication records by drug class and age"></canvas>
+        <canvas id="drugChart" aria-label="Medication records by drug class and age"></canvas>
       </div>
-    </div>
+    </section>
     <section id="drugBreakdown" class="drug-breakdown" aria-labelledby="drugBreakdownTitle" hidden>
       <div class="drug-breakdown-heading">
         <h3 id="drugBreakdownTitle">Age breakdown</h3>
@@ -95,7 +95,7 @@
           <select id="drugClassDetails"></select>
         </label>
       </div>
-      <div class="drug-table-scroll" tabindex="0" role="region" aria-label="Medication counts and shares by age group">
+      <section class="drug-table-scroll" aria-label="Medication counts and shares by age group">
         <table class="drug-table">
           <thead><tr>
             <th scope="col">Age group</th><th scope="col">Medication entries</th>
@@ -117,7 +117,7 @@
     </div>
     <div class="story-toolbar">
       <label class="control"><span>Baseline period</span><select id="energyBaseline" disabled></select></label>
-      <p class="story-context" id="energySummary" role="status"></p>
+      <output class="story-context" id="energySummary"></output>
     </div>
     <div class="energy-axis" aria-hidden="true"><span>Lower</span><span>Higher</span></div>
     <ol class="energy-plot" id="dietaryChart" aria-label="Differences in median recorded energy"></ol>
@@ -147,12 +147,12 @@
       </label>
       <p class="story-context">Darker cells indicate larger shares.</p>
     </div>
-    <div class="story-table-scroll" id="coverageChart" tabindex="0" role="region" aria-label="Measurement coverage heatmap">
+    <section class="story-table-scroll" id="coverageChart" aria-label="Measurement coverage heatmap">
       <table class="story-table coverage-matrix">
         <thead><tr><th scope="col">Period</th><th scope="col">Both</th><th scope="col">BMI only</th><th scope="col">BP only</th><th scope="col">Neither</th></tr></thead>
         <tbody id="coverageTable"></tbody>
       </table>
-    </div>
+    </section>
   </article>
 
   <article class="chart-card survey-story" aria-labelledby="systolicTitle">
@@ -164,10 +164,10 @@
     </div>
     <div class="story-toolbar">
       <label class="control"><span>Survey period</span><select id="pressurePeriod" disabled><option value="">All periods</option></select></label>
-      <p class="story-context" id="pressureSummary" role="status"></p>
+      <output class="story-context" id="pressureSummary"></output>
     </div>
     <div class="chart-frame pressure-frame">
-      <canvas id="systolicChart" role="img" aria-label="Median and middle half of recorded adult systolic blood pressure by age bracket"></canvas>
+      <canvas id="systolicChart" aria-label="Median and middle half of recorded adult systolic blood pressure by age bracket">Median and middle half of recorded adult systolic blood pressure by age bracket</canvas>
     </div>
     <details class="story-details">
       <summary>View readings and sample sizes</summary>
@@ -192,7 +192,7 @@
       <label class="control"><span>Age group</span><select id="entryAge" disabled><option value="">All ages</option></select></label>
       <label class="control"><span>Include</span><select id="entryScope" disabled><option value="all">All participants</option><option value="linked">Only with linked entries</option></select></label>
     </div>
-    <p class="story-context" id="entrySummary" role="status"></p>
+    <output class="story-context" id="entrySummary"></output>
     <div class="entry-profile">
       <div class="entry-waffle" id="medicationCoverageChart" aria-hidden="true"></div>
       <ul class="entry-legend" id="entryLegend" aria-label="Exact counts and shares by entry band"></ul>

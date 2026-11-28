@@ -1,4 +1,3 @@
--- One participant per row. Optional measures do not change the cohort denominator.
 SELECT sc.period_label,
        COUNT(p.participant_id) AS participants,
        COUNT(f.body_mass_index) AS with_bmi,

@@ -1,0 +1,3 @@
+participant_id,source_row_no,drug_code,duration_days
+CARE_SAMPLE_02,1,CARE_SAMPLE_RX,20
+CARE_SAMPLE_03,1,CARE_SAMPLE_RX,30

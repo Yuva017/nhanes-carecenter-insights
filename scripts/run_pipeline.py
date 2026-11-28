@@ -16,7 +16,7 @@ def main() -> None:
     parser.add_argument(
         "--full",
         action="store_true",
-        help="load all supported survey periods without row or participant limits",
+        help="load all rows",
     )
     args = parser.parse_args()
 
@@ -39,7 +39,7 @@ def main() -> None:
     )
     run_pipeline(config)
     print(
-        "NHANES load complete. Run python -m scripts.check_counts to verify the database.",
+        "Load complete and now run python -m scripts.check_counts to verify the database.",
         flush=True,
     )
 

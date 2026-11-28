@@ -7,6 +7,9 @@ const status = document.getElementById("validationStatus");
 const results = document.getElementById("validationResults");
 const source = document.getElementById("validationSource");
 const outputs = document.getElementById("validationOutputs");
+const numberFormat = new Intl.NumberFormat(undefined, {
+  maximumFractionDigits: 6,
+});
 
 function setStatus(message, isError = false) {
   status.textContent = message;
@@ -22,6 +25,8 @@ function element(tag, value) {
 
 function formatValue(value) {
   if (value === null) return "NULL";
+  if (typeof value === "number") return numberFormat.format(value);
+  if (typeof value === "boolean") return value ? "Yes" : "No";
   return Array.isArray(value) ? JSON.stringify(value) : String(value);
 }
 
@@ -31,7 +36,8 @@ function resultDetails(output) {
   const description = output.columns.length
     ? output.columns.map((column) => column.replaceAll("_", " ")).join(", ")
     : "PostgreSQL messages";
-  details.append(element("summary", `Statement ${output.statement} · ${description}`));
+  const label = output.label ?? `Statement ${output.statement} · ${description}`;
+  details.append(element("summary", label));
   for (const notice of output.notices) details.append(element("pre", notice));
   if (!output.columns.length) return details;
   if (!output.rows.length) {
@@ -43,7 +49,7 @@ function resultDetails(output) {
   scroll.className = "validation-table-scroll";
   scroll.tabIndex = 0;
   scroll.setAttribute("role", "region");
-  scroll.setAttribute("aria-label", `Rows from statement ${output.statement}`);
+  scroll.setAttribute("aria-label", label);
   const table = element("table");
   table.className = "validation-table";
   const header = table.createTHead().insertRow();
@@ -60,7 +66,10 @@ function resultDetails(output) {
   }
   scroll.append(table);
   details.append(scroll);
-  if (output.truncated) details.append(element("p", `Showing the first ${output.rows.length} rows.`));
+  if (output.truncated)
+    details.append(
+      element("p", `Showing the first ${output.rows.length} rows.`),
+    );
   return details;
 }
 
@@ -78,13 +87,20 @@ form.addEventListener("submit", async (event) => {
   results.hidden = true;
   setStatus("Running validation in PostgreSQL…");
   try {
-    const data = await requestAPI(`validation/${exercise.value}`, `Validation · ${label}`, { method: "POST" });
-    source.textContent = `database/validation/${data.file}`;
+    const data = await requestAPI(
+      `validation/${exercise.value}`,
+      `Validation · ${label}`,
+      { method: "POST" },
+    );
+    source.textContent = data.source ?? `database/validation/${data.file}`;
     outputs.replaceChildren(...data.outputs.map(resultDetails));
     const firstResult = outputs.querySelector("details");
     if (firstResult) firstResult.open = true;
     results.hidden = false;
-    setStatus(`${data.statements_executed} statements executed. Expand the results below or view the SQL in the activity pane.`);
+    setStatus(
+      data.summary ??
+        `${data.statements_executed} statements executed. Expand the results below or view the SQL in the activity pane.`,
+    );
   } catch (error) {
     setStatus(error.message, true);
   } finally {

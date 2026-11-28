@@ -1,0 +1,4 @@
+participant_id,smoking_code,diabetes_code
+CARE_SAMPLE_01,2,2
+CARE_SAMPLE_02,1,2
+CARE_SAMPLE_03,2,1

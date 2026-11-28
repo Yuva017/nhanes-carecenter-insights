@@ -1,4 +1,4 @@
-"""Layer 1: extract NHANES CSV modules into DataFrames."""
+"""Read NHANES survey modules from CSV files."""
 
 from collections.abc import Iterator, Sequence
 from pathlib import Path
@@ -41,7 +41,7 @@ def iter_module_chunks(
 
     available = pd.read_csv(path, nrows=0).columns.tolist()
     selected = (
-        [column for column in available if column not in {"Unnamed: 0"}]
+        [column for column in available if column != "Unnamed: 0"]
         if columns is None
         else [column for column in columns if column in available]
     )
@@ -49,24 +49,22 @@ def iter_module_chunks(
         raise ValueError(f"no requested columns found in {path}")
 
     dtype = {"SEQN_new": "string"} if "SEQN_new" in selected else None
-    reader = pd.read_csv(
+    with pd.read_csv(
         path,
         usecols=selected,
         dtype=dtype,
         chunksize=chunksize,
         low_memory=False,
-    )
-    rows_yielded = 0
-    for frame in reader:
-        if "SDDSRVYR" in frame and cycles:
-            frame["SDDSRVYR"] = pd.to_numeric(frame["SDDSRVYR"], errors="coerce")
-            frame = frame[frame["SDDSRVYR"].isin(cycles)]
-        if max_rows is not None:
-            remaining = max_rows - rows_yielded
-            if remaining <= 0:
-                break
-            frame = frame.head(remaining)
-        if not frame.empty:
+    ) as reader:
+        rows_yielded = 0
+        for frame in reader:
+            if "SDDSRVYR" in frame and cycles:
+                frame["SDDSRVYR"] = pd.to_numeric(frame["SDDSRVYR"], errors="coerce")
+                frame = frame[frame["SDDSRVYR"].isin(cycles)]
+            if frame.empty:
+                continue
+            if max_rows is not None:
+                frame = frame.head(max_rows - rows_yielded)
             yield frame
             rows_yielded += len(frame)
             if max_rows is not None and rows_yielded >= max_rows:

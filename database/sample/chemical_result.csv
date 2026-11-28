@@ -1,0 +1,3 @@
+participant_id,analyte_code,measured_value
+CARE_SAMPLE_02,CARE_SAMPLE_LAB,0.42
+CARE_SAMPLE_03,CARE_SAMPLE_LAB,0.73

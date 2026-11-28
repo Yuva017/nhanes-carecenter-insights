@@ -12,13 +12,13 @@ def capture_sql(connection, queries):
         yield
         return
 
-    def before_execute(_connection, _cursor, statement, _parameters, _context, _many):
+    def before_execute(*, statement, **_):
         queries.append({"sql": statement.strip(), "status": "failed"})
 
-    def after_execute(_connection, _cursor, _statement, _parameters, _context, _many):
+    def after_execute(*_):
         queries[-1]["status"] = "completed"
 
-    event.listen(connection, "before_cursor_execute", before_execute)
+    event.listen(connection, "before_cursor_execute", before_execute, named=True)
     event.listen(connection, "after_cursor_execute", after_execute)
     try:
         yield

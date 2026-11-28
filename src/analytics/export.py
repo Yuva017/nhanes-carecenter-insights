@@ -1,4 +1,4 @@
-"""Layer 5: run analytics queries and export JSON for the dashboard."""
+"""Export dashboard query results as JSON."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -11,7 +11,6 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 QUERIES_DIR = PROJECT_ROOT / "database" / "sql"
 DEFAULT_OUT_DIR = PROJECT_ROOT / "public" / "data"
 
-# Map each dashboard export to the SQL operation that produces it.
 ANALYTICS = {
     "bmi_by_age_cycle": "dashboard/bmi_by_age_cycle.sql",
     "meds_by_drug_class": "dashboard/medication_use_by_drug_class.sql",

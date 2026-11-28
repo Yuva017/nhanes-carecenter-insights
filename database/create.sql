@@ -1,4 +1,3 @@
--- CareCenter: 14-relation NHANES schema (BCNF), per Phase 1 report
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS survey_cycle (
@@ -9,7 +8,7 @@ CREATE TABLE IF NOT EXISTS survey_cycle (
 );
 
 CREATE TABLE IF NOT EXISTS participant (
-    participant_id   VARCHAR(32) PRIMARY KEY,   -- harmonized SEQN_new
+    participant_id   VARCHAR(32) PRIMARY KEY,
     source_seqn      BIGINT      NOT NULL,
     cycle_id         INTEGER     NOT NULL,
     CONSTRAINT fk_participant_cycle FOREIGN KEY (cycle_id)

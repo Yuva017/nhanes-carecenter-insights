@@ -1,4 +1,3 @@
--- Include every loaded participant in the age-group denominator.
 WITH participants_by_age AS MATERIALIZED (
     SELECT p.participant_id, p.cycle_id,
            CASE WHEN d.age_years IS NULL THEN 'unknown'

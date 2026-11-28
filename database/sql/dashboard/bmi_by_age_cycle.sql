@@ -1,4 +1,3 @@
--- Describe BMI among loaded participants with a recorded age.
 WITH participants_by_age AS (
     SELECT sc.period_label, sc.start_year,
            CASE WHEN d.age_years < 20 THEN 'under 20'

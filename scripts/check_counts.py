@@ -1,30 +1,20 @@
-"""Row counts per relation; verifies the >= 3000 total for Phase 2."""
+"""Print the row counts for all CareCenter tables."""
 
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from sqlalchemy import text
-
-from src.db import get_engine
-
-TABLES = [
-    "survey_cycle", "participant", "demographic_profile", "mortality_profile",
-    "questionnaire_profile", "occupation_profile", "physiological_profile",
-    "dietary_entry", "drug_reference", "medication_entry", "chemical_analyte",
-    "chemical_result", "chemical_comment", "survey_weight",
-]
+from src.db import get_engine, survey_record_counts
 
 
 def main() -> None:
     engine = get_engine()
     total = 0
-    with engine.connect() as conn:
-        for t in TABLES:
-            n = conn.execute(text(f"SELECT COUNT(*) FROM {t}")).scalar_one()
-            total += n
-            print(f"{t:24s} {n:>8d}")
+    with engine.connect() as connection:
+        for table, row_count in survey_record_counts(connection):
+            total += row_count
+            print(f"{table:24s} {row_count:>8d}")
     print("-" * 33)
     print(f"{'TOTAL':24s} {total:>8d}")
 

@@ -1,4 +1,3 @@
--- Average repeated energy records within each participant before comparing periods.
 WITH participant_energy AS (
     SELECT participant_id, AVG(amount) AS energy
     FROM dietary_entry

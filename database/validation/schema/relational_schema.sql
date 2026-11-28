@@ -1,4 +1,3 @@
--- Lectures 1, 2, 5. Isolated synthetic database for learning.
 CREATE TEMP TABLE survey_cycle (
     cycle_id integer PRIMARY KEY,
     period_label text NOT NULL UNIQUE
@@ -56,7 +55,6 @@ INSERT INTO chemical_analyte VALUES ('GLU', 'mg/dL'), ('NA', 'mmol/L');
 INSERT INTO chemical_result VALUES (101, 'GLU', 87), (102, 'GLU', 103), (102, 'NA', 137), (103, 'NA', 141);
 INSERT INTO cohort_rule VALUES ('adult', 18);
 
--- Inspect the running database and the physical constraints behind E/R cardinalities.
 SELECT current_database(), current_schema();
 SELECT conrelid::regclass AS relation, contype AS constraint_type,
        pg_get_constraintdef(oid) AS definition
@@ -65,7 +63,6 @@ WHERE conrelid IN ('pg_temp.participant'::regclass, 'pg_temp.physiological_profi
                    'pg_temp.medication_entry'::regclass, 'pg_temp.chemical_result'::regclass)
 ORDER BY conrelid::regclass::text, definition;
 
--- DDL lifecycle and domain modification.
 CREATE TEMP TABLE lifecycle_demo (id integer PRIMARY KEY);
 ALTER TABLE lifecycle_demo ADD COLUMN note text DEFAULT 'new' NOT NULL;
 INSERT INTO lifecycle_demo (id) VALUES (1);
@@ -73,15 +70,10 @@ SELECT * FROM lifecycle_demo;
 TRUNCATE TABLE lifecycle_demo;
 DROP TABLE lifecycle_demo;
 
--- A SQL view exposes projection and selection without copying base rows.
 CREATE TEMP VIEW known_participant_ages AS
 SELECT participant_id, age_years FROM participant WHERE age_years IS NOT NULL;
 SELECT * FROM known_participant_ages ORDER BY participant_id;
 
--- Extended E/R example. Subtype views use one required discriminator so each
--- person belongs to exactly one subtype. Full and partial participation in
--- other relationships are shown by the mandatory participant cycle foreign
--- key and the optional physiological profile.
 CREATE TEMP TABLE research_member (
     member_id integer PRIMARY KEY,
     role text NOT NULL CHECK (role IN ('analyst', 'administrator'))

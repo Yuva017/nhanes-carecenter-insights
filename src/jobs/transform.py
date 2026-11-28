@@ -1,9 +1,7 @@
-"""Layer 2: transform raw NHANES frames into staging shapes."""
+"""Convert raw NHANES columns into the staging tables' formats."""
 
 import pandas as pd
 
-# The harmonized release uses -1 for NHANES III. Continuous cycles
-# retain the CDC SDDSRVYR codes 1 through 10.
 CYCLE_PERIODS = {
     -1: ("1988-1994", 1988, 1994),
     1: ("1999-2000", 1999, 2000),
@@ -56,7 +54,6 @@ def _participants(
     result = frame.copy()
     result["participant_id"] = _text(result, "SEQN_new")
     result = result.dropna(subset=["participant_id"])
-    result = result[result["participant_id"] != ""]
     if participant_ids is not None:
         result = result[result["participant_id"].isin(participant_ids)]
     return result
@@ -72,7 +69,6 @@ def transform_participant(
     frame = frame.drop_duplicates("participant_id")
     if max_participants is not None and max_participants > 0:
         frame = frame.head(max_participants)
-    frame["source_seqn"] = frame["source_seqn"].astype("Int64")
     frame["cycle_id"] = frame["cycle_id"].astype("int64")
     return frame[["participant_id", "source_seqn", "cycle_id"]].reset_index(drop=True)
 

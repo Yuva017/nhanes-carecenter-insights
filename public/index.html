@@ -4,7 +4,11 @@
     <meta charset="utf-8" />
     <title>CareCenter Insights</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"
+      integrity=""
+      crossorigin="anonymous"
+    ></script>
     <link rel="stylesheet" href="styles/base.css" />
     <link rel="stylesheet" href="styles/layout.css" />
     <link rel="stylesheet" href="styles/components.css" />
@@ -12,64 +16,106 @@
     <link rel="stylesheet" href="styles/bmi_explorer.css" />
     <link rel="stylesheet" href="styles/drug_class_chart.css" />
     <link rel="stylesheet" href="styles/survey_stories.css" />
-    <link rel="stylesheet" href="styles/medication_workflow.css?v=medication-cohort-1" />
+    <link
+      rel="stylesheet"
+      href="styles/medication_workflow.css?v=medication-cohort-1"
+    />
     <link rel="stylesheet" href="styles/data_validation.css" />
     <link rel="stylesheet" href="styles/sql_activity.css" />
   </head>
   <body>
     <div class="dashboard-shell">
-      <aside id="sqlActivity" class="sql-pane" aria-labelledby="sqlActivityTitle" hidden>
+      <aside
+        id="sqlActivity"
+        class="sql-pane"
+        aria-labelledby="sqlActivityTitle"
+        hidden
+      >
         <div class="sql-pane-heading">
           <h2 id="sqlActivityTitle">SQL activity</h2>
-          <button id="sqlActivityMinimize" class="sql-pane-button" type="button">Minimize</button>
+          <button
+            id="sqlActivityMinimize"
+            class="sql-pane-button"
+            type="button"
+          >
+            Minimize
+          </button>
         </div>
-        <p class="sql-pane-description">Statements sent to PostgreSQL by this page.</p>
+        <p class="sql-pane-description">
+          Statements sent to PostgreSQL by this page.
+        </p>
         <div class="sql-pane-toolbar">
           <span id="sqlActivityCount">0 recent requests</span>
-          <button id="sqlActivityClear" class="sql-pane-button" type="button" disabled>Clear</button>
+          <button
+            id="sqlActivityClear"
+            class="sql-pane-button"
+            type="button"
+            disabled
+          >
+            Clear
+          </button>
         </div>
-        <p id="sqlActivityEmpty" class="sql-pane-empty">Chart requests and database actions will appear here.</p>
-        <ol id="sqlActivityHistory" class="sql-history" aria-label="Recent SQL requests"></ol>
+        <p id="sqlActivityEmpty" class="sql-pane-empty">
+          Chart requests and database actions will appear here
+        </p>
+        <ol
+          id="sqlActivityHistory"
+          class="sql-history"
+          aria-label="Recent SQL requests"
+        ></ol>
       </aside>
       <main class="dashboard">
         <header class="page-header">
           <div class="dashboard-heading">
             <p class="eyebrow">NHANES · 1988–2018</p>
-            <button class="sql-toggle" id="sqlActivityToggle" type="button"
-              aria-controls="sqlActivity" aria-expanded="false" hidden>Show SQL activity</button>
+            <button
+              class="sql-toggle"
+              id="sqlActivityToggle"
+              type="button"
+              aria-controls="sqlActivity"
+              aria-expanded="false"
+              hidden
+            >
+              Show SQL activity
+            </button>
           </div>
           <h1>CareCenter Insights</h1>
           <p class="intro">
             Explore health, medication, and dietary trends from the survey
-            database. Charts describe loaded survey records and are unweighted.
+            database.
           </p>
-          <p id="dashboardStatus" class="status" role="status" aria-live="polite">
+          <output id="dashboardStatus" class="status" aria-live="polite">
             Loading chart data…
-          </p>
-          <a class="validation-link" href="#dataValidation">Database validation</a>
+          </output>
+          <a class="validation-link" href="#dataValidation"
+            >Database validation</a
+          >
         </header>
 
         <div id="surveyCharts"></div>
         <div id="medicationWorkflow"></div>
         <div id="dataValidation"></div>
-        <noscript>Enable JavaScript to load the dashboard and validation exercises.</noscript>
+        <noscript
+          >Enable JavaScript to load the dashboard and validation
+          exercises.</noscript
+        >
       </main>
     </div>
-    <!-- Keep all dashboard modules on the same release to avoid mixing cached versions. -->
     <script type="importmap">
       {
         "imports": {
-          "./scripts/survey_stories.js": "./scripts/survey_stories.js?v=survey-stories-1",
-          "./scripts/drug_class_chart.js": "./scripts/drug_class_chart.js?v=survey-stories-1",
-          "./scripts/bmi_explorer.js": "./scripts/bmi_explorer.js?v=survey-stories-1",
-          "./scripts/api.js": "./scripts/api.js?v=survey-stories-1",
-          "./scripts/dashboard.js": "./scripts/dashboard.js?v=survey-stories-1",
-          "./scripts/database_operations.js": "./scripts/database_operations.js?v=survey-stories-1",
-          "./scripts/data_validation.js": "./scripts/data_validation.js?v=survey-stories-1",
-          "./scripts/sql_activity.js": "./scripts/sql_activity.js?v=survey-stories-1"
+          "./scripts/age_groups.js": "./scripts/age_groups.js?v=survey-stories-2",
+          "./scripts/survey_stories.js": "./scripts/survey_stories.js?v=survey-stories-2",
+          "./scripts/drug_class_chart.js": "./scripts/drug_class_chart.js?v=survey-stories-2",
+          "./scripts/bmi_explorer.js": "./scripts/bmi_explorer.js?v=survey-stories-2",
+          "./scripts/api.js": "./scripts/api.js?v=survey-stories-2",
+          "./scripts/dashboard.js": "./scripts/dashboard.js?v=survey-stories-2",
+          "./scripts/database_operations.js": "./scripts/database_operations.js?v=survey-stories-2",
+          "./scripts/data_validation.js": "./scripts/data_validation.js?v=validation-2",
+          "./scripts/sql_activity.js": "./scripts/sql_activity.js?v=survey-stories-2"
         }
       }
     </script>
-    <script type="module" src="scripts/main.js?v=survey-stories-1"></script>
+    <script type="module" src="scripts/main.js?v=validation-2"></script>
   </body>
 </html>

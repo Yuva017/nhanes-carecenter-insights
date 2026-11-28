@@ -1,16 +1,11 @@
 database:
-  # DATABASE_URL from .env takes precedence
   pool_size: 5
 
 data:
   raw_dir: data/raw
-  processed_dir: data/processed
 
 pipeline:
-  # The quick sample uses continuous releases. --full also includes NHANES III (-1).
   cycles: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
   max_participants: null
-  # Retain this many valid-cycle rows per raw module; pass --full to bypass this cap and use all periods.
   max_rows_per_module: 25
-  # Leave empty to load all
   analytes: []
