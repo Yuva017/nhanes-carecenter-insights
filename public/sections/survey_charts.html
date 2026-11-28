@@ -44,38 +44,68 @@
     </details>
   </article>
 
-  <article class="chart-card" aria-labelledby="medicationTitle">
+  <article class="chart-card chart-card-wide drug-class-card" aria-labelledby="medicationTitle">
     <div class="card-heading">
       <div>
-        <h2 id="medicationTitle">Medication entries by drug class</h2>
-        <p>Search classes or choose how many to display.</p>
-      </div>
-      <div class="control-row">
-        <label class="control">
-          <span>Search classes</span>
-          <input
-            id="drugSearch"
-            type="search"
-            placeholder="Filter classes"
-          />
-        </label>
-        <label class="control">
-          <span>Show</span>
-          <select id="drugLimit">
-            <option value="10">Top 10</option>
-            <option value="25">Top 25</option>
-            <option value="all">All</option>
-          </select>
-        </label>
+        <h2 id="medicationTitle">Medication records by drug class and age</h2>
+        <p>Compare which age groups have linked records for each drug class.</p>
       </div>
     </div>
-    <div class="chart-frame">
-      <canvas
-        id="drugChart"
-        role="img"
-        aria-label="Medication entries grouped by drug class"
-      ></canvas>
+    <fieldset id="drugFilters" class="drug-filters control-row" disabled>
+      <legend class="drug-filter-legend">Medication filters</legend>
+      <label class="control">
+        <span>Survey period</span>
+        <select id="drugPeriod"><option value="">All periods</option></select>
+      </label>
+      <label class="control">
+        <span>Age group</span>
+        <select id="drugAge"><option value="">All age groups</option></select>
+      </label>
+      <label class="control">
+        <span>Count by</span>
+        <select id="drugMetric">
+          <option value="entry_count">Medication entries</option>
+          <option value="participant_count">Unique participants</option>
+        </select>
+      </label>
+      <label class="control">
+        <span>Search drug classes</span>
+        <input id="drugSearch" type="search" />
+      </label>
+      <label class="control">
+        <span>Show</span>
+        <select id="drugLimit">
+          <option value="10">Top 10</option>
+          <option value="25">Top 25</option>
+          <option value="all">All</option>
+        </select>
+      </label>
+    </fieldset>
+    <p id="drugChartStatus" class="status drug-chart-status" role="status" hidden></p>
+    <div class="drug-plot-scroll" id="drugPlot" tabindex="0" role="region" aria-label="Medication chart">
+      <div class="chart-frame" id="drugFrame">
+        <canvas id="drugChart" role="img" aria-label="Medication records by drug class and age"></canvas>
+      </div>
     </div>
+    <section id="drugBreakdown" class="drug-breakdown" aria-labelledby="drugBreakdownTitle" hidden>
+      <div class="drug-breakdown-heading">
+        <h3 id="drugBreakdownTitle">Age breakdown</h3>
+        <label class="control">
+          <span>Drug class</span>
+          <select id="drugClassDetails"></select>
+        </label>
+      </div>
+      <div class="drug-table-scroll" tabindex="0" role="region" aria-label="Medication counts and shares by age group">
+        <table class="drug-table">
+          <thead><tr>
+            <th scope="col">Age group</th><th scope="col">Medication entries</th>
+            <th scope="col">Participants with records</th><th scope="col">Share of age group</th>
+          </tr></thead>
+          <tbody id="drugAgeRows"></tbody>
+        </table>
+      </div>
+      <p class="drug-chart-note">Shares use all loaded participants in each age group. Records require a linked drug reference. Counts and shares are unweighted.</p>
+    </section>
   </article>
 
   <article class="chart-card" aria-labelledby="dietaryTitle">

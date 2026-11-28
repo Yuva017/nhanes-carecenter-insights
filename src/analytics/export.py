@@ -15,6 +15,7 @@ DEFAULT_OUT_DIR = PROJECT_ROOT / "public" / "data"
 ANALYTICS = {
     "bmi_by_age_cycle": "dashboard/bmi_by_age_cycle.sql",
     "meds_by_drug_class": "dashboard/medication_use_by_drug_class.sql",
+    "meds_by_age_cycle": "dashboard/medication_use_by_age_cycle.sql",
     "dietary_by_cycle": "dashboard/dietary_intake_by_cycle.sql",
     "coverage_by_cycle": "dashboard/coverage_by_cycle.sql",
     "systolic_by_age": "dashboard/systolic_by_age.sql",

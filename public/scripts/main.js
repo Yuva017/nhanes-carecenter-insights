@@ -12,7 +12,7 @@ async function mountSection(id, templatePath) {
 
 async function loadCharts() {
   try {
-    await mountSection("surveyCharts", "../sections/survey_charts.html?v=bmi-explorer-1");
+    await mountSection("surveyCharts", "../sections/survey_charts.html?v=medication-age-1");
     await import("./dashboard.js");
   } catch (error) {
     const status = document.getElementById("dashboardStatus");

@@ -1,5 +1,6 @@
 import { requestAPI } from "./api.js";
 import { createBmiChart } from "./bmi_explorer.js";
+import { createDrugChart } from "./drug_class_chart.js";
 
 const status = document.getElementById("dashboardStatus");
 
@@ -17,45 +18,6 @@ function requireRows(rows, name) {
     throw new Error(`${name} contains no chart data`);
   }
   return rows;
-}
-
-function createDrugChart(rows) {
-  const search = document.getElementById("drugSearch");
-  const limit = document.getElementById("drugLimit");
-  const chart = new Chart(document.getElementById("drugChart"), {
-    type: "bar",
-    data: { labels: [], datasets: [{ label: "Medication entries", data: [] }] },
-    options: {
-      indexAxis: "y",
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { beginAtZero: true, title: { display: true, text: "Entries" } },
-      },
-    },
-  });
-
-  function update() {
-    const query = search.value.trim().toLocaleLowerCase();
-    const maxRows = limit.value === "all" ? rows.length : Number(limit.value);
-    const visibleRows = rows
-      .filter((row) =>
-        String(row.drug_class ?? "Unclassified")
-          .toLocaleLowerCase()
-          .includes(query),
-      )
-      .slice(0, maxRows);
-    chart.data.labels = visibleRows.map(
-      (row) => row.drug_class ?? "Unclassified",
-    );
-    chart.data.datasets[0].data = visibleRows.map((row) => row.entry_count);
-    chart.update();
-  }
-
-  search.addEventListener("input", update);
-  limit.addEventListener("change", update);
-  update();
 }
 
 function createDietaryChart(rows) {
@@ -175,7 +137,7 @@ function createMedicationCoverageChart(rows) {
 async function initializeDashboard() {
   const charts = [
     ["bmi_by_age_cycle", "bmiChart", createBmiChart],
-    ["meds_by_drug_class", "drugChart", createDrugChart],
+    ["meds_by_age_cycle", "drugChart", createDrugChart],
     ["dietary_by_cycle", "dietaryChart", createDietaryChart],
     ["coverage_by_cycle", "coverageChart", createCoverageChart],
     ["systolic_by_age", "systolicChart", createSystolicChart],

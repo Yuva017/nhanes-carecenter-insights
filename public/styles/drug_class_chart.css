@@ -1,0 +1,102 @@
+.drug-filters {
+  min-width: 0;
+  align-items: end;
+  margin: 0 0 0.85rem;
+  padding: 0;
+  border: 0;
+}
+
+.drug-filter-legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.drug-filters .control,
+.drug-filters select,
+.drug-filters input {
+  min-width: 0;
+}
+
+.drug-filters select,
+.drug-filters input {
+  max-width: min(13rem, 100%);
+}
+
+.drug-plot-scroll {
+  max-height: 510px;
+  overflow-y: auto;
+}
+
+.drug-class-card .chart-frame {
+  height: var(--drug-plot-height, 360px);
+}
+
+.drug-chart-status {
+  margin: 0 0 0.5rem;
+}
+
+.drug-breakdown {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #e0e7e9;
+}
+
+.drug-breakdown-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1rem;
+  align-items: end;
+  justify-content: space-between;
+}
+
+.drug-breakdown-heading h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.drug-breakdown-heading .control {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.drug-breakdown-heading select {
+  min-width: 0;
+  max-width: min(21rem, 100%);
+}
+
+.drug-table-scroll {
+  margin-top: 0.55rem;
+  overflow-x: auto;
+}
+
+.drug-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.drug-table thead th {
+  background: #f3f8f7;
+}
+
+.drug-table th,
+.drug-table td {
+  padding: 0.45rem 0.65rem;
+  border-bottom: 1px solid #e0e7e9;
+}
+
+.drug-table tbody th {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.drug-chart-note {
+  margin: 0.6rem 0 0;
+  color: #52616b;
+  font-size: 0.85rem;
+}
