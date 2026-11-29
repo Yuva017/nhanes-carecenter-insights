@@ -67,7 +67,7 @@ def stage_frame(engine, name: str, frame: pd.DataFrame, if_exists: str = "replac
     )
 
 
-def _stage_chunks(
+def stage_chunks(
     engine, name: str, chunks: Iterator[pd.DataFrame]
 ) -> None:
     mode = "replace"
@@ -92,7 +92,7 @@ def _stage_chunks(
         raise ValueError(f"no records were available to stage for {name}")
 
 
-def _dictionary(raw_dir: Path, filename: str, columns: tuple[str, ...]) -> pd.DataFrame:
+def read_dictionary(raw_dir: Path, filename: str, columns: tuple[str, ...]) -> pd.DataFrame:
     path = raw_dir / filename
     if not path.is_file():
         raise FileNotFoundError(f"dictionary file not found: {path}")
@@ -104,7 +104,7 @@ def _dictionary(raw_dir: Path, filename: str, columns: tuple[str, ...]) -> pd.Da
     return pd.read_csv(path, usecols=selected, low_memory=False)
 
 
-def _module_frame(
+def module_frame(
     raw_dir: Path, module: str, cycles: list[int], max_rows: int | None
 ) -> pd.DataFrame:
     return extract_module(
@@ -112,7 +112,7 @@ def _module_frame(
     )
 
 
-def _stage_module(
+def stage_module(
     engine,
     raw_dir: Path,
     module: str,
@@ -122,7 +122,7 @@ def _stage_module(
     participant_ids: set[str],
     max_rows: int | None,
 ) -> None:
-    frame = _module_frame(raw_dir, module, cycles, max_rows)
+    frame = module_frame(raw_dir, module, cycles, max_rows)
     stage_frame(engine, table, transform(frame, participant_ids))
 
 
@@ -135,7 +135,7 @@ def run_pipeline(config: dict) -> None:
     engine = get_engine()
     ensure_staging(engine)
 
-    demographics_source = _module_frame(raw_dir, "demographics", cycles, max_rows)
+    demographics_source = module_frame(raw_dir, "demographics", cycles, max_rows)
     participants = transform_participant(demographics_source, max_participants)
     if participants.empty:
         raise ValueError("no participants were found in the selected survey cycles")
@@ -156,7 +156,7 @@ def run_pipeline(config: dict) -> None:
         ("occupation", "occupation_profile", transform_occupation),
         ("response", "physiological_profile", transform_physiological),
     ):
-        _stage_module(
+        stage_module(
             engine,
             raw_dir,
             module,
@@ -167,16 +167,16 @@ def run_pipeline(config: dict) -> None:
             max_rows,
         )
 
-    dietary = _module_frame(raw_dir, "dietary", cycles, max_rows)
+    dietary = module_frame(raw_dir, "dietary", cycles, max_rows)
     stage_frame(engine, "dietary_entry", transform_dietary(dietary, participant_ids))
     del dietary
 
-    drug_dictionary = _dictionary(
+    drug_dictionary = read_dictionary(
         raw_dir,
         "dictionary_drug_codes.csv",
         ("RXDDRGID", "RXDDRUG", "RXDDCN1A", "RXDICN1A"),
     )
-    medications = _module_frame(raw_dir, "medications", cycles, max_rows)
+    medications = module_frame(raw_dir, "medications", cycles, max_rows)
     stage_frame(
         engine,
         "medication_entry",
@@ -184,7 +184,7 @@ def run_pipeline(config: dict) -> None:
     )
     del medications, drug_dictionary
 
-    dictionary = _dictionary(
+    dictionary = read_dictionary(
         raw_dir,
         "dictionary_nhanes.csv",
         (
@@ -223,7 +223,7 @@ def run_pipeline(config: dict) -> None:
             max_rows=max_rows,
         )
     )
-    _stage_chunks(engine, "chemical_result", chemical_chunks)
+    stage_chunks(engine, "chemical_result", chemical_chunks)
 
     comment_header = pd.read_csv(raw_dir / "comments_clean.csv", nrows=0).columns
     comment_columns = set(comment_header)
@@ -247,7 +247,7 @@ def run_pipeline(config: dict) -> None:
             max_rows=max_rows,
         )
     )
-    _stage_chunks(engine, "chemical_comment", comment_chunks)
+    stage_chunks(engine, "chemical_comment", comment_chunks)
     del dictionary, chemical_metadata
 
     weight_header = pd.read_csv(raw_dir / "weights_clean.csv", nrows=0).columns
@@ -263,6 +263,6 @@ def run_pipeline(config: dict) -> None:
             max_rows=max_rows,
         )
     )
-    _stage_chunks(engine, "survey_weight", weight_chunks)
+    stage_chunks(engine, "survey_weight", weight_chunks)
 
     run_sql_file(engine, root / "database" / "load.sql")

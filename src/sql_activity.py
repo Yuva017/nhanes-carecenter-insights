@@ -11,7 +11,7 @@ RESULT_PREVIEW_ROWS = 10
 _TRACE_KEY = "carecenter_sql_activity"
 
 
-def _preview_value(value):
+def preview_value(value):
     if value is None or isinstance(value, (int, bool)):
         return value
     if isinstance(value, float) and isfinite(value):
@@ -33,7 +33,7 @@ def record_sql_result(connection, columns, rows, *, row_count=None, truncated=Fa
     preview = []
     for row in rows[:RESULT_PREVIEW_ROWS]:
         values = (row[column] for column in columns) if isinstance(row, Mapping) else row
-        preview.append([_preview_value(value) for value in values])
+        preview.append([preview_value(value) for value in values])
     queries[-1]["result"] = {
         "columns": columns,
         "rows": preview,

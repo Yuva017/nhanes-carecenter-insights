@@ -29,30 +29,30 @@ WEIGHT_FIELDS = (
 )
 
 
-def _text(frame: pd.DataFrame, column: str) -> pd.Series:
+def text(frame: pd.DataFrame, column: str) -> pd.Series:
     if column not in frame:
         return pd.Series(None, index=frame.index, dtype=object)
     values = frame[column].astype("string").str.strip().replace("", pd.NA)
     return values.astype(object).where(values.notna(), None)
 
 
-def _number(frame: pd.DataFrame, column: str) -> pd.Series:
+def number(frame: pd.DataFrame, column: str) -> pd.Series:
     if column not in frame:
         return pd.Series(float("nan"), index=frame.index, dtype="float64")
     return pd.to_numeric(frame[column], errors="coerce")
 
 
-def _integer(frame: pd.DataFrame, column: str) -> pd.Series:
-    return _number(frame, column).round().astype("Int64")
+def integer(frame: pd.DataFrame, column: str) -> pd.Series:
+    return number(frame, column).round().astype("Int64")
 
 
-def _participants(
+def participants(
     frame: pd.DataFrame, participant_ids: set[str] | None = None
 ) -> pd.DataFrame:
     if "SEQN_new" not in frame:
         raise ValueError("source module is missing SEQN_new")
     result = frame.copy()
-    result["participant_id"] = _text(result, "SEQN_new")
+    result["participant_id"] = text(result, "SEQN_new")
     result = result.dropna(subset=["participant_id"])
     if participant_ids is not None:
         result = result[result["participant_id"].isin(participant_ids)]
@@ -62,9 +62,9 @@ def _participants(
 def transform_participant(
     demographics: pd.DataFrame, max_participants: int | None = None
 ) -> pd.DataFrame:
-    frame = _participants(demographics)
-    frame["source_seqn"] = _integer(frame, "SEQN")
-    frame["cycle_id"] = _integer(frame, "SDDSRVYR")
+    frame = participants(demographics)
+    frame["source_seqn"] = integer(frame, "SEQN")
+    frame["cycle_id"] = integer(frame, "SDDSRVYR")
     frame = frame.dropna(subset=["source_seqn", "cycle_id"])
     frame = frame.drop_duplicates("participant_id")
     if max_participants is not None and max_participants > 0:
@@ -94,16 +94,16 @@ def transform_survey_cycle(participants: pd.DataFrame) -> pd.DataFrame:
 def transform_demographics(
     demographics: pd.DataFrame, participant_ids: set[str]
 ) -> pd.DataFrame:
-    frame = _participants(demographics, participant_ids).drop_duplicates(
+    frame = participants(demographics, participant_ids).drop_duplicates(
         "participant_id"
     )
     return pd.DataFrame(
         {
             "participant_id": frame["participant_id"],
-            "age_years": _integer(frame, "RIDAGEYR"),
-            "sex_code": _text(frame, "RIAGENDR"),
-            "race_code": _text(frame, "RIDRETH1"),
-            "poverty_ratio": _number(frame, "INDFMPIR"),
+            "age_years": integer(frame, "RIDAGEYR"),
+            "sex_code": text(frame, "RIAGENDR"),
+            "race_code": text(frame, "RIDRETH1"),
+            "poverty_ratio": number(frame, "INDFMPIR"),
         }
     ).reset_index(drop=True)
 
@@ -111,14 +111,14 @@ def transform_demographics(
 def transform_mortality(
     mortality: pd.DataFrame, participant_ids: set[str]
 ) -> pd.DataFrame:
-    frame = _participants(mortality, participant_ids).drop_duplicates(
+    frame = participants(mortality, participant_ids).drop_duplicates(
         "participant_id"
     )
     return pd.DataFrame(
         {
             "participant_id": frame["participant_id"],
-            "vital_status": _integer(frame, "MORTSTAT"),
-            "followup_months": _integer(frame, "PERMTH_EXM"),
+            "vital_status": integer(frame, "MORTSTAT"),
+            "followup_months": integer(frame, "PERMTH_EXM"),
         }
     ).reset_index(drop=True)
 
@@ -126,14 +126,14 @@ def transform_mortality(
 def transform_questionnaire(
     questionnaire: pd.DataFrame, participant_ids: set[str]
 ) -> pd.DataFrame:
-    frame = _participants(questionnaire, participant_ids).drop_duplicates(
+    frame = participants(questionnaire, participant_ids).drop_duplicates(
         "participant_id"
     )
     return pd.DataFrame(
         {
             "participant_id": frame["participant_id"],
-            "smoking_code": _text(frame, "SMQ020"),
-            "diabetes_code": _text(frame, "DIQ010"),
+            "smoking_code": text(frame, "SMQ020"),
+            "diabetes_code": text(frame, "DIQ010"),
         }
     ).reset_index(drop=True)
 
@@ -141,14 +141,14 @@ def transform_questionnaire(
 def transform_occupation(
     occupation: pd.DataFrame, participant_ids: set[str]
 ) -> pd.DataFrame:
-    frame = _participants(occupation, participant_ids).drop_duplicates(
+    frame = participants(occupation, participant_ids).drop_duplicates(
         "participant_id"
     )
     return pd.DataFrame(
         {
             "participant_id": frame["participant_id"],
-            "employment_code": _text(frame, "OCD150"),
-            "hours_worked": _number(frame, "OCQ180"),
+            "employment_code": text(frame, "OCD150"),
+            "hours_worked": number(frame, "OCQ180"),
         }
     ).reset_index(drop=True)
 
@@ -156,8 +156,8 @@ def transform_occupation(
 def transform_physiological(
     response: pd.DataFrame, participant_ids: set[str]
 ) -> pd.DataFrame:
-    frame = _participants(response, participant_ids)
-    frame["body_mass_index"] = _number(frame, "BMXBMI")
+    frame = participants(response, participant_ids)
+    frame["body_mass_index"] = number(frame, "BMXBMI")
     systolic_fields = [field for field in SYSTOLIC_FIELDS if field in frame]
     if systolic_fields:
         frame["systolic_bp"] = frame[systolic_fields].apply(
@@ -177,8 +177,8 @@ def transform_physiological(
 def transform_dietary(
     dietary: pd.DataFrame, participant_ids: set[str]
 ) -> pd.DataFrame:
-    frame = _participants(dietary, participant_ids)
-    frame["amount"] = _number(frame, "DRXTKCAL")
+    frame = participants(dietary, participant_ids)
+    frame["amount"] = number(frame, "DRXTKCAL")
     frame = frame.dropna(subset=["amount"])
     frame["source_row_no"] = (
         frame.groupby("participant_id").cumcount().add(1).astype("int64")
@@ -194,17 +194,17 @@ def transform_medications(
     drug_dictionary: pd.DataFrame,
     participant_ids: set[str],
 ) -> pd.DataFrame:
-    frame = _participants(medications, participant_ids)
-    frame["drug_code"] = _text(frame, "RXDDRGID")
-    frame["drug_label"] = _text(frame, "RXDDRUG")
-    frame["duration_days"] = _number(frame, "RXDDAYS")
+    frame = participants(medications, participant_ids)
+    frame["drug_code"] = text(frame, "RXDDRGID")
+    frame["drug_label"] = text(frame, "RXDDRUG")
+    frame["duration_days"] = number(frame, "RXDDAYS")
     frame = frame.dropna(subset=["drug_code", "drug_label"], how="all")
 
     lookup = drug_dictionary.copy()
-    lookup["drug_code"] = _text(lookup, "RXDDRGID")
-    lookup["dictionary_label"] = _text(lookup, "RXDDRUG")
-    lookup["drug_class"] = _text(lookup, "RXDDCN1A").combine_first(
-        _text(lookup, "RXDICN1A")
+    lookup["drug_code"] = text(lookup, "RXDDRGID")
+    lookup["dictionary_label"] = text(lookup, "RXDDRUG")
+    lookup["drug_class"] = text(lookup, "RXDDCN1A").combine_first(
+        text(lookup, "RXDICN1A")
     )
     lookup = lookup.dropna(subset=["drug_code"]).drop_duplicates("drug_code")
     frame = frame.merge(
@@ -261,7 +261,7 @@ def transform_chemical_analytes(
         result["analyte_code"]
     )
     for field, max_length in (("measurement_unit", 60), ("cas_number", 40)):
-        result[field] = _text(result, field)
+        result[field] = text(result, field)
         result[field] = result[field].map(
             lambda value: value[:max_length] if value is not None else None
         )
@@ -273,7 +273,7 @@ def transform_chemicals(
     participant_ids: set[str],
     analyte_codes: list[str],
 ) -> pd.DataFrame:
-    frame = _participants(chemicals, participant_ids)
+    frame = participants(chemicals, participant_ids)
     value_columns = [code for code in analyte_codes if code in frame]
     long = frame[["participant_id", *value_columns]].melt(
         id_vars="participant_id",
@@ -293,7 +293,7 @@ def transform_comments(
     participant_ids: set[str],
     comment_mapping: dict[str, str],
 ) -> pd.DataFrame:
-    frame = _participants(comments, participant_ids)
+    frame = participants(comments, participant_ids)
     value_columns = [column for column in comment_mapping if column in frame]
     long = frame[["participant_id", *value_columns]].melt(
         id_vars="participant_id",
@@ -303,7 +303,7 @@ def transform_comments(
     )
     long = long.dropna(subset=["comment_code"])
     long["analyte_code"] = long["comment_field"].map(comment_mapping)
-    long["comment_code"] = _text(long, "comment_code")
+    long["comment_code"] = text(long, "comment_code")
     long = long.dropna(subset=["comment_code"]).drop_duplicates(
         ["participant_id", "analyte_code"]
     )
@@ -315,7 +315,7 @@ def transform_comments(
 def transform_weights(
     weights: pd.DataFrame, participant_ids: set[str]
 ) -> pd.DataFrame:
-    frame = _participants(weights, participant_ids)
+    frame = participants(weights, participant_ids)
     value_columns = [column for column in WEIGHT_FIELDS if column in frame]
     long = frame[["participant_id", *value_columns]].melt(
         id_vars="participant_id",

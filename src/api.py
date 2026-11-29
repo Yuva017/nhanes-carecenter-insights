@@ -33,7 +33,7 @@ app.add_middleware(
 
 
 @lru_cache(maxsize=1)
-def _engine():
+def engine():
     return get_engine()
 
 
@@ -51,7 +51,7 @@ def dashboard_data(dataset: str, include_sql: bool = False):
     queries = [] if include_sql else None
     try:
         query = text(load_query(query_file))
-        with _engine().connect() as connection, capture_sql(connection, queries):
+        with engine().connect() as connection, capture_sql(connection, queries):
             rows = pd.read_sql_query(query, connection)
             if include_sql:
                 preview = json.loads(rows.head(RESULT_PREVIEW_ROWS).to_json(orient="values"))
@@ -80,7 +80,7 @@ def unavailable(message: str, queries):
 def medication_operation(scenario: Scenario, include_sql: bool = False):
     queries = [] if include_sql else None
     try:
-        result = run_medication_operation(_engine(), scenario, queries)
+        result = run_medication_operation(engine(), scenario, queries)
     except (KeyError, OSError, SQLAlchemyError, RuntimeError) as error:
         logger.warning("Could not run medication operation %s (%s)", scenario, type(error).__name__)
         return unavailable("Database operations are unavailable", queries)
@@ -91,7 +91,7 @@ def medication_operation(scenario: Scenario, include_sql: bool = False):
 def medication_cohort_options(include_sql: bool = False):
     queries = [] if include_sql else None
     try:
-        result = {"periods": list_survey_periods(_engine(), queries)}
+        result = {"periods": list_survey_periods(engine(), queries)}
     except (KeyError, OSError, SQLAlchemyError) as error:
         logger.warning("Medication cohort options unavailable (%s)", type(error).__name__)
         return unavailable("Survey periods are unavailable", queries)
@@ -111,7 +111,7 @@ def medication_cohort_review(review: MedicationReview, include_sql: bool = False
 def cohort_response(cycle_id, age_band, include_sql, review=None):
     queries = [] if include_sql else None
     try:
-        result = analyze_medication_cohort(_engine(), cycle_id, age_band, queries, review)
+        result = analyze_medication_cohort(engine(), cycle_id, age_band, queries, review)
     except (KeyError, OSError, SQLAlchemyError) as error:
         logger.warning("Medication cohort unavailable (%s)", type(error).__name__)
         return unavailable("Medication cohort data is unavailable", queries)
@@ -122,7 +122,7 @@ def cohort_response(cycle_id, age_band, include_sql, review=None):
 def dashboard_validation(exercise: ValidationExercise, include_sql: bool = False):
     queries = [] if include_sql else None
     try:
-        result = run_dashboard_validation(_engine(), exercise, queries)
+        result = run_dashboard_validation(engine(), exercise, queries)
     except ParticipantDemoConflict as error:
         return result_response({"detail": str(error)}, queries, status_code=409)
     except (KeyError, OSError, SQLAlchemyError, RuntimeError) as error:
