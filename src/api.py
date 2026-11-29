@@ -19,7 +19,7 @@ from .database_operations import Scenario, run_medication_operation
 from .db import get_engine
 from .medication_cohort import AgeBand, MedicationReview, analyze_medication_cohort, list_survey_periods
 from .project_validation import ParticipantDemoConflict
-from .sql_activity import capture_sql
+from .sql_activity import RESULT_PREVIEW_ROWS, capture_sql, record_sql_result
 
 logger = logging.getLogger(__name__)
 NO_STORE = {"Cache-Control": "no-store"}
@@ -53,6 +53,9 @@ def dashboard_data(dataset: str, include_sql: bool = False):
         query = text(load_query(query_file))
         with _engine().connect() as connection, capture_sql(connection, queries):
             rows = pd.read_sql_query(query, connection)
+            if include_sql:
+                preview = json.loads(rows.head(RESULT_PREVIEW_ROWS).to_json(orient="values"))
+                record_sql_result(connection, rows.columns, preview, row_count=len(rows))
     except (KeyError, OSError, SQLAlchemyError) as error:
         logger.warning("Could not load chart %s (%s)", dataset, type(error).__name__)
         return unavailable("Chart data is unavailable", queries)

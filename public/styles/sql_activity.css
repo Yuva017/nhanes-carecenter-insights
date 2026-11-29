@@ -194,6 +194,47 @@
   line-height: 1.55;
 }
 
+.sql-result-label {
+  margin: 0.4rem 0 0.3rem;
+  color: #c9d8c7;
+  font-size: 0.72rem;
+}
+
+.sql-result-scroll {
+  max-height: 13rem;
+  overflow: auto;
+  border: 1px solid #465e4f;
+  border-radius: 0.24rem;
+  background: #192d23;
+}
+
+.sql-result-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  text-align: left;
+}
+
+.sql-result-scroll :is(th, td) {
+  max-width: 22ch;
+  padding: 0.34rem 0.5rem;
+  border-bottom: 1px solid #465e4f;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.sql-result-scroll th {
+  position: sticky;
+  top: 0;
+  background: #334c3d;
+  white-space: nowrap;
+}
+
+.sql-result-scroll tbody tr:last-child td {
+  border-bottom: 0;
+}
+
 @media (min-width: 901px) {
   .dashboard-shell.sql-pane-open {
     display: grid;

@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
-from .sql_activity import capture_sql
+from .sql_activity import capture_sql, record_sql_result
 
 SQL_DIR = Path(__file__).resolve().parents[1] / "database" / "sql" / "cohorts"
 AgeBand = Literal["all", "under20", "20to39", "40to59", "60plus"]
@@ -41,7 +41,10 @@ BUILD_REVIEW = text(
 
 def list_survey_periods(engine, queries):
     with engine.connect() as connection, capture_sql(connection, queries):
-        return [dict(row) for row in connection.execute(OPTIONS).mappings()]
+        with connection.execute(OPTIONS) as result:
+            rows = result.mappings().all()
+            record_sql_result(connection, result.keys(), rows)
+            return [dict(row) for row in rows]
 
 
 def analyze_medication_cohort(engine, cycle_id, age_band, queries, review=None):
@@ -51,9 +54,11 @@ def analyze_medication_cohort(engine, cycle_id, age_band, queries, review=None):
         try:
             connection.exec_driver_sql("SET LOCAL statement_timeout = '10s'")
             connection.exec_driver_sql((SQL_DIR / "medication_cohort.sql").read_text(encoding="utf-8"))
-            records = connection.execute(
+            with connection.execute(
                 SUMMARY, {"cycle": cycle_id, "minimum_age": min_age, "maximum_age": max_age}
-            ).mappings().all()
+            ) as query_result:
+                records = query_result.mappings().all()
+                record_sql_result(connection, query_result.keys(), records)
             cohort_size = records[0]["cohort_size"]
             rows = [
                 {"drug_class": row["drug_class"], "participants": row["participants"], "entries": row["entries"]}

@@ -9,6 +9,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlparse import split
 
 from .db import survey_record_counts
+from .sql_activity import record_sql_result
 
 DATABASE = Path(__file__).resolve().parents[1] / "database"
 PARTICIPANT_CHANGES = "sql/participants/manage_participant.sql"
@@ -49,11 +50,15 @@ def output(label, columns=(), rows=(), notices=()):
 
 def query_output(connection, label, statement):
     with connection.exec_driver_sql(statement) as result:
-        return output(label, result.keys(), [list(row) for row in result])
+        columns = result.keys()
+        rows = [list(row) for row in result]
+        record_sql_result(connection, columns, rows)
+        return output(label, columns, rows)
 
 
 def record_counts(connection):
     rows = survey_record_counts(connection)
+    record_sql_result(connection, ("relation", "rows"), rows)
     total = sum(count for _, count in rows)
     threshold = 3_000
     return {
@@ -168,9 +173,14 @@ BENCHMARK_CASES = (
 def benchmark_sample(connection, queries):
     measurements = []
     for query in queries:
-        plan = connection.exec_driver_sql(f"EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) {query}").scalar_one()[0]
-        rows = connection.exec_driver_sql(query).all()
-        measurements.append((plan, rows))
+        with connection.exec_driver_sql(f"EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) {query}") as result:
+            columns = result.keys()
+            plans = result.scalar_one()
+            record_sql_result(connection, columns, [(plans,)])
+        with connection.exec_driver_sql(query) as result:
+            rows = result.all()
+            record_sql_result(connection, result.keys(), rows)
+        measurements.append((plans[0], rows))
     return measurements
 
 
@@ -210,7 +220,7 @@ def project_indexes(connection):
         "outputs": [
             output(
                 "Index comparison",
-                "query",
+                ("query", "cost_scans_disabled", "cost_normal", "ms_scans_disabled", "ms_normal", "results_match"),
                 comparison,
             ),
             *plans,

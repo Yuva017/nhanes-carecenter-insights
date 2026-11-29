@@ -6,7 +6,7 @@ from sqlparse import split
 
 from .database_validation import VALIDATION_SCRIPT
 from .project_validation import PROJECT_CHECKS
-from .sql_activity import capture_sql
+from .sql_activity import capture_sql, record_sql_result
 
 ValidationExercise = Literal[
     "schema", "queries", "transactions", "normalization", "concurrency", "performance",
@@ -50,11 +50,16 @@ def run_exercise_file(connection, relative_path):
                 keys = list(result.keys()) if result.returns_rows else []
                 fields = [i for i, key in enumerate(keys) if key != "current_database"]
                 rows = result.fetchmany(PREVIEW_ROWS + 1) if result.returns_rows else []
-                outputs.append({
+                output = {
                     "statement": index,
                     "columns": [keys[i] for i in fields],
                     "rows": [[row[i] for i in fields] for row in rows[:PREVIEW_ROWS]],
                     "truncated": len(rows) > PREVIEW_ROWS,
                     "notices": [notice.strip() for notice in notices],
-                })
+                }
+                outputs.append(output)
+                record_sql_result(
+                    connection, output["columns"], output["rows"],
+                    truncated=output["truncated"], notices=output["notices"],
+                )
     return len(statements), outputs

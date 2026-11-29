@@ -31,6 +31,42 @@ function element(tag, text, className) {
   return node;
 }
 
+function resultPreview(result) {
+  const section = element("div", undefined, "sql-result");
+  const { columns, rows, row_count: rowCount, truncated, notices } = result;
+  if (columns.length) {
+    let label = rows.length === 1 ? "1 row returned" : `${rows.length} rows returned`;
+    if (truncated) {
+      label = rowCount === null
+        ? `Showing first ${rows.length} rows`
+        : `Showing ${rows.length} of ${rowCount} rows`;
+    }
+    section.append(element("p", label, "sql-result-label"));
+    if (rows.length) {
+      const scroll = element("div", undefined, "sql-result-scroll");
+      scroll.tabIndex = 0;
+      scroll.setAttribute("role", "region");
+      scroll.setAttribute("aria-label", "PostgreSQL result preview");
+      const table = element("table");
+      const header = table.createTHead().insertRow();
+      for (const column of columns) {
+        const heading = element("th", column);
+        heading.scope = "col";
+        header.append(heading);
+      }
+      const body = table.createTBody();
+      for (const row of rows) {
+        const line = body.insertRow();
+        for (const value of row) line.insertCell().textContent = value === null ? "NULL" : String(value);
+      }
+      scroll.append(table);
+      section.append(scroll);
+    }
+  }
+  for (const notice of notices) section.append(element("pre", notice));
+  return section;
+}
+
 export function recordSQLActivity(label, queries, requestFailed) {
   const statements = queries.filter((query) => typeof query?.sql === "string");
   const group = element("details");
@@ -51,7 +87,7 @@ export function recordSQLActivity(label, queries, requestFailed) {
   if (statements.length === 0) {
     group.append(element("p", "No SQL was captured for this request."));
   }
-  for (const { sql, status } of statements) {
+  for (const { sql, status, result, command_tag: commandTag } of statements) {
     const failed = status === "failed";
     const detail = element("details", undefined, "sql-statement");
     const command = sql.replace(/^(?:--[^\n]*\n\s*)+/, "").split(/\s+/, 1)[0];
@@ -61,6 +97,8 @@ export function recordSQLActivity(label, queries, requestFailed) {
     const block = element("pre");
     block.append(element("code", sql));
     detail.append(block);
+    if (result) detail.append(resultPreview(result));
+    else if (commandTag) detail.append(element("p", `PostgreSQL returned ${commandTag}`, "sql-result-label"));
     if (statements.length === 1 || failed) detail.open = true;
     group.append(detail);
   }
