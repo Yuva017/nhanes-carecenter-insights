@@ -6,6 +6,22 @@
     </div>
   </div>
 
+  <section id="participantCrud" class="validation-crud" aria-labelledby="participantCrudTitle">
+    <h3 id="participantCrudTitle">Participant CRUD</h3>
+    <p>Run each step in PostgreSQL. Each run rebuilds the sample state in temporary tables.</p>
+    <div id="participantCrudActions" class="validation-controls" role="group" aria-label="Participant CRUD steps">
+      <button type="button" data-crud-step="insert" disabled>1. Insert participant</button>
+      <button type="button" data-crud-step="update" disabled>2. Update age</button>
+      <button type="button" data-crud-step="delete" disabled>3. Delete participant</button>
+      <button type="button" data-crud-step="verify" disabled>4. Verify cascade</button>
+    </div>
+    <output id="participantCrudStatus" class="status validation-status" aria-live="polite" hidden></output>
+    <div id="participantCrudResults" class="validation-results" hidden>
+      <p class="validation-source">Source <code id="participantCrudSource"></code></p>
+      <div id="participantCrudOutputs"></div>
+    </div>
+  </section>
+
   <form id="validationForm" class="validation-controls">
     <label class="control">
       <span>Validation exercise</span>

@@ -11,6 +11,7 @@ from .sql_activity import capture_sql
 ValidationExercise = Literal[
     "schema", "queries", "transactions", "normalization", "concurrency", "performance",
     "project-counts", "project-queries", "project-transaction", "project-indexes",
+    "participant-insert", "participant-update", "participant-delete", "participant-verify",
 ]
 SCHEMA_FILE = "schema/relational_schema.sql"
 EXERCISES = {

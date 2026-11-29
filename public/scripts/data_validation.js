@@ -11,10 +11,10 @@ const numberFormat = new Intl.NumberFormat(undefined, {
   maximumFractionDigits: 6,
 });
 
-function setStatus(message, isError = false) {
-  status.textContent = message;
-  status.hidden = !message;
-  status.classList.toggle("status-error", isError);
+function setStatus(area, message, isError = false) {
+  area.textContent = message;
+  area.hidden = !message;
+  area.classList.toggle("status-error", isError);
 }
 
 function element(tag, value) {
@@ -39,6 +39,7 @@ function resultDetails(output) {
   const label =
     output.label ?? `Statement ${output.statement} · ${description}`;
   details.append(element("summary", label));
+  if (output.sql) details.append(element("pre", output.sql));
   for (const notice of output.notices) details.append(element("pre", notice));
   if (!output.columns.length) return details;
   if (!output.rows.length) {
@@ -76,7 +77,7 @@ function resultDetails(output) {
 
 exercise.addEventListener("change", () => {
   results.hidden = true;
-  setStatus("");
+  setStatus(status, "");
 });
 
 form.addEventListener("submit", async (event) => {
@@ -86,7 +87,7 @@ form.addEventListener("submit", async (event) => {
   run.disabled = true;
   exercise.disabled = true;
   results.hidden = true;
-  setStatus("Running validation in PostgreSQL…");
+  setStatus(status, "Running validation in PostgreSQL…");
   try {
     const data = await requestAPI(
       `validation/${exercise.value}`,
@@ -99,10 +100,11 @@ form.addEventListener("submit", async (event) => {
     if (firstResult) firstResult.open = true;
     results.hidden = false;
     setStatus(
+      status,
       data.summary ?? `${data.statements_executed} statements executed`,
     );
   } catch (error) {
-    setStatus(error.message, true);
+    setStatus(status, error.message, true);
   } finally {
     exercise.disabled = false;
     run.disabled = false;
@@ -110,3 +112,44 @@ form.addEventListener("submit", async (event) => {
 });
 
 run.disabled = false;
+
+const crudActions = document.getElementById("participantCrudActions");
+const crudStatus = document.getElementById("participantCrudStatus");
+const crudResults = document.getElementById("participantCrudResults");
+const crudSource = document.getElementById("participantCrudSource");
+const crudOutputs = document.getElementById("participantCrudOutputs");
+const crudButtons = [...crudActions.querySelectorAll("button[data-crud-step]")];
+const proofs = new Map();
+
+for (const button of crudButtons) {
+  button.disabled = false;
+  button.addEventListener("click", async () => {
+    if (button.disabled) return;
+    const step = button.dataset.crudStep;
+    for (const control of crudButtons) control.disabled = true;
+    setStatus(crudStatus, "Running step in PostgreSQL…");
+    try {
+      const data = await requestAPI(
+        `validation/participant-${step}`,
+        `Participant CRUD · ${button.textContent}`,
+        { method: "POST" },
+      );
+      const proof = data.outputs.map((output) => {
+        const details = resultDetails(output);
+        details.open = true;
+        return details;
+      });
+      proofs.set(step, proof);
+      crudSource.textContent = data.source;
+      crudOutputs.replaceChildren(
+        ...crudButtons.flatMap((control) => proofs.get(control.dataset.crudStep) ?? []),
+      );
+      crudResults.hidden = false;
+      setStatus(crudStatus, "Step completed in PostgreSQL.");
+    } catch (error) {
+      setStatus(crudStatus, error.message, true);
+    } finally {
+      for (const control of crudButtons) control.disabled = false;
+    }
+  });
+}

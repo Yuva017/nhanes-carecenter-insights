@@ -1,6 +1,7 @@
 """Run CareCenter database checks from the dashboard."""
 
 import csv
+from functools import partial
 import json
 from pathlib import Path
 
@@ -12,6 +13,20 @@ from .db import SURVEY_TABLES, survey_record_counts
 
 DATABASE = Path(__file__).resolve().parents[1] / "database"
 PARTICIPANT_SQL = "sql/participants"
+PARTICIPANT_CHANGES = f"{PARTICIPANT_SQL}/manage_participant.sql"
+PARTICIPANT_CHANGE_LABELS = (
+    "Insert a participant with a valid survey cycle",
+    "Insert the participant’s demographic profile",
+    "Update the participant’s age",
+    "Delete the participant",
+    "Verify the participant and demographic profile were deleted",
+)
+PARTICIPANT_STEP_RANGES = {
+    "insert": (0, 2),
+    "update": (2, 3),
+    "delete": (3, 4),
+    "verify": (4, 5),
+}
 
 
 def sql_statements(path):
@@ -41,9 +56,9 @@ def record_counts(connection):
     }
 
 
-def load_project_sample(connection):
+def load_project_sample(connection, tables=SURVEY_TABLES):
     connection.exec_driver_sql((DATABASE / "create.sql").read_text(encoding="utf-8"))
-    for table in SURVEY_TABLES:
+    for table in tables:
         with (DATABASE / "sample" / f"{table}.csv").open(encoding="utf-8", newline="") as sample:
             reader = csv.DictReader(sample)
             columns = ", ".join(reader.fieldnames)
@@ -53,6 +68,32 @@ def load_project_sample(connection):
                 for row in reader
             ]
             connection.execute(text(f"INSERT INTO pg_temp.{table} ({columns}) VALUES ({values})"), rows)
+
+
+def run_participant_changes(connection, labels, *, start=0):
+    begin, *statements, commit = sql_statements(PARTICIPANT_CHANGES)
+    connection.exec_driver_sql(begin)
+    for statement in statements[:start]:
+        connection.exec_driver_sql(statement).close()
+
+    outputs = []
+    selected = statements[start:start + len(labels)]
+    for label, statement in zip(labels, selected, strict=True):
+        result = query_output(connection, label, statement)
+        result["sql"] = statement
+        outputs.append(result)
+    connection.exec_driver_sql(commit)
+    return outputs
+
+
+def participant_crud(connection, *, step):
+    load_project_sample(connection, tables=("survey_cycle",))
+    start, end = PARTICIPANT_STEP_RANGES[step]
+    labels = PARTICIPANT_CHANGE_LABELS[start:end]
+    return {
+        "source": f"database/{PARTICIPANT_CHANGES}",
+        "outputs": run_participant_changes(connection, labels, start=start),
+    }
 
 
 def project_queries(connection):
@@ -78,21 +119,8 @@ def project_queries(connection):
         )
     ]
 
-    begin, *changes, commit = sql_statements(f"{PARTICIPANT_SQL}/manage_participant.sql")
-    connection.exec_driver_sql(begin)
-    for label, statement in zip(
-        (
-            "6. Insert a participant with a valid survey cycle",
-            "7. Insert the participant’s demographic profile",
-            "8. Update the participant’s age",
-            "9. Delete the participant",
-            "10. Verify the demographic profile was deleted by cascade",
-        ),
-        changes,
-        strict=True,
-    ):
-        outputs.append(query_output(connection, label, statement))
-    connection.exec_driver_sql(commit)
+    change_labels = [f"{index}. {label}" for index, label in enumerate(PARTICIPANT_CHANGE_LABELS, start=6)]
+    outputs.extend(run_participant_changes(connection, change_labels))
 
     for label, statement in (
         ("11. Call the add participant function", """
@@ -264,4 +292,8 @@ PROJECT_CHECKS = {
     "project-queries": project_queries,
     "project-transaction": project_transaction,
     "project-indexes": project_indexes,
+    "participant-insert": partial(participant_crud, step="insert"),
+    "participant-update": partial(participant_crud, step="update"),
+    "participant-delete": partial(participant_crud, step="delete"),
+    "participant-verify": partial(participant_crud, step="verify"),
 }

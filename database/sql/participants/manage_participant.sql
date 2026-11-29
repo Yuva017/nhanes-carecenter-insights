@@ -20,8 +20,10 @@ DELETE FROM participant
 WHERE participant_id = 'CARE_DEMO_CRUD'
 RETURNING participant_id;
 
-SELECT COUNT(*) AS dependent_profiles_after_delete
-FROM demographic_profile
-WHERE participant_id = 'CARE_DEMO_CRUD';
+SELECT
+    (SELECT COUNT(*) FROM participant
+     WHERE participant_id = 'CARE_DEMO_CRUD') AS participant_rows_after_delete,
+    (SELECT COUNT(*) FROM demographic_profile
+     WHERE participant_id = 'CARE_DEMO_CRUD') AS dependent_profiles_after_delete;
 
 COMMIT;
