@@ -184,9 +184,7 @@ export function createDrugChart(rows) {
     plot.hidden = visible.length === 0;
     breakdown.hidden = plot.hidden;
     status.hidden = !plot.hidden;
-    status.textContent = plot.hidden
-      ? "No medication records match these filters."
-      : "";
+    status.textContent = plot.hidden ? "No medication records match" : "";
     chart.setActiveElements([]);
     chart.tooltip.setActiveElements([], { x: 0, y: 0 });
     if (plot.hidden) return;

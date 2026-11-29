@@ -1,101 +1,98 @@
-.bmi-card .card-heading {
-  flex-wrap: wrap;
-}
-
 .bmi-card .control-row {
   align-items: end;
 }
 
 .bmi-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem 1.75rem;
-  padding: 0.8rem 1rem;
-  margin: 0 0 0.8rem;
-  border: 1px solid #dce8e7;
-  border-radius: 0.55rem;
-  background: #f3f8f7;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.2rem 0.75rem;
+  margin: 0 0 0.75rem;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--card-accent);
+  border-radius: 0.35rem;
+  background: var(--green-soft);
+}
+
+.bmi-summary > div {
+  padding: 0.7rem 0.85rem;
+}
+
+.bmi-summary > div + div {
+  border-inline-start: 1px solid var(--line);
 }
 
 .bmi-summary dt,
 .bmi-note {
-  color: #52616b;
-  font-size: 0.85rem;
+  color: var(--muted);
+  font-size: 0.81rem;
 }
 
 .bmi-summary dd {
-  margin: 0.14rem 0 0;
-  font-size: 1.1rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.bmi-summary[hidden] {
-  display: none;
+  margin: 0.05rem 0 0;
+  color: var(--green-deep);
+  font-family: var(--display);
+  font-size: clamp(1.4rem, 3.4cqw, 1.95rem);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 650;
+  line-height: 1.25;
 }
 
 .bmi-view-description {
-  margin: 0 0 0.35rem;
+  display: block;
+  margin: 0 0 0.65rem;
+}
+
+.bmi-view-description:empty {
+  display: none;
 }
 
 .bmi-card .bmi-distribution {
-  height: 275px;
+  height: 285px;
 }
 
 .bmi-details {
-  margin-top: 0.9rem;
-  border-top: 1px solid #e0e7e9;
-  padding-top: 0.65rem;
-}
-
-.bmi-details summary {
-  width: fit-content;
-  color: #125c55;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
+  margin-top: 0.85rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
 }
 
 .bmi-table-wrap {
-  overflow: auto;
   max-height: 19rem;
+  overflow: auto;
   margin-top: 0.6rem;
 }
 
 .bmi-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-variant-numeric: tabular-nums;
 }
 
 .bmi-table th,
 .bmi-table td {
-  padding: 0.5rem 0.65rem;
+  padding: 0.48rem 0.6rem;
+  border-bottom: 1px solid var(--line);
   text-align: left;
   white-space: nowrap;
-  border-bottom: 1px solid #e0e7e9;
 }
 
 .bmi-table thead th {
   position: sticky;
   top: 0;
-  background: #f3f8f7;
+  color: var(--green-deep);
+  background: var(--inset);
 }
 
 .bmi-table tbody th {
-  font-weight: 500;
+  font-weight: 550;
 }
 
 .bmi-details .bmi-note {
-  margin: 0.6rem 0 0;
+  margin: 0.55rem 0 0;
 }
 
-@media (max-width: 560px) {
-  .bmi-card .chart-frame {
-    height: 300px;
-  }
-
+@container (max-width: 32rem) {
   .bmi-card .bmi-distribution {
     height: 250px;
   }

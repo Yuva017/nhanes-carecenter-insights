@@ -1,29 +1,70 @@
 :root {
   color-scheme: light;
+  --page: #efeee7;
+  --sheet: #fffdf7;
+  --inset: #f7f7ee;
+  --ink: #1a2c24;
+  --muted: #4c5e53;
+  --subtle: #637168;
+  --line: #d8ded0;
+  --line-strong: #acbaab;
+  --green: #2b5944;
+  --green-deep: #1c4231;
+  --green-soft: #e9efe3;
+  --amber: #b98552;
+  --forest: #192f26;
+  --error: #9b3529;
+  --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --mono: "SFMono-Regular", Consolas, monospace;
+  --radius: 0.5rem;
+  --motion: 160ms ease;
   font-family: system-ui, sans-serif;
-  color: #1d2b37;
-  background: #f3f6f7;
+  color: var(--ink);
+  background: var(--page);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  accent-color: var(--green);
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+  scrollbar-color: #a7b4a3 var(--page);
+}
+
 body {
   min-width: 320px;
   margin: 0;
+  line-height: 1.5;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 h1,
 h2,
+h3,
 p {
   margin-top: 0;
 }
 
-h1 {
-  margin-bottom: 0.5rem;
-  font-size: clamp(2rem, 5vw, 3rem);
-  letter-spacing: -0.04em;
+:where(a, button, summary, input, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: #d8e4cf;
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+    --motion: 0s;
+  }
 }

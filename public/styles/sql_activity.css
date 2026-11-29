@@ -2,33 +2,35 @@
   min-height: 100vh;
 }
 
-.dashboard-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  flex-wrap: wrap;
-}
-
 .sql-toggle,
 .sql-pane-button {
-  min-height: 2rem;
-  border: 1px solid #cbd6da;
-  border-radius: 0.4rem;
-  padding: 0.25rem 0.65rem;
+  min-height: 2.35rem;
+  padding: 0.38rem 0.7rem;
+  border: 1px solid #647c6b;
+  border-radius: 0.3rem;
+  color: #f4f4e8;
+  background: #243f32;
   font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: 0.78rem;
+  font-weight: 650;
   cursor: pointer;
+  transition: background-color var(--motion), border-color var(--motion), color var(--motion);
 }
 
-.sql-toggle {
-  color: #125c55;
-  background: #fff;
+.sql-toggle:hover,
+.sql-pane-button:enabled:hover {
+  border-color: #b8c9b6;
+  background: #355747;
 }
 
-.sql-toggle:hover {
-  background: #e7f3f0;
+.sql-toggle[aria-expanded="true"] {
+  border-color: #a4b39e;
+  color: #f4f4e8;
+  background: #2e4739;
+}
+
+.sql-toggle[aria-expanded="true"]:hover {
+  background: #41614f;
 }
 
 .sql-pane {
@@ -38,105 +40,164 @@
   height: 100dvh;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 1.1rem 0.9rem;
-  background: #182a36;
-  color: #edf4f5;
+  scrollbar-color: #62786c #192d23;
+  padding: 1.35rem 1rem;
+  border-right: 1px solid #344d40;
+  color: #edf0e5;
+  background: #192d23;
   color-scheme: dark;
 }
 
 .sql-pane-heading,
 .sql-pane-toolbar {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
 }
 
 .sql-pane-heading h2 {
   margin: 0;
-  font-size: 1.2rem;
-}
-
-.sql-pane-button {
-  color: #edf4f5;
-  background: #253d4b;
-  border-color: #506b78;
-}
-
-.sql-pane-button:hover {
-  background: #355365;
+  color: #f8f3df;
+  font-family: var(--display);
+  font-size: 1.55rem;
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
 }
 
 .sql-pane-button:disabled {
-  opacity: 0.55;
+  color: #a8b8ac;
+  border-color: #52665a;
+  background: #24382c;
   cursor: default;
 }
 
 .sql-pane-description,
 .sql-pane-toolbar,
 .sql-pane-empty {
-  font-size: 0.85rem;
-  color: #bed0d7;
+  color: #bdcdc1;
+  font-size: 0.82rem;
 }
 
 .sql-pane-description {
-  margin: 0.55rem 0 1rem;
+  margin: 0.65rem 0 1.05rem;
+}
+
+.sql-pane-toolbar {
+  padding: 0.55rem 0;
+  border-block: 1px solid #495f51;
+}
+
+#sqlActivityCount {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sql-pane-empty {
+  margin-top: 0.85rem;
 }
 
 .sql-history {
-  padding: 0;
-  margin: 0.7rem 0 0;
-  list-style: none;
   display: grid;
-  gap: 0.55rem;
+  gap: 0.45rem;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  list-style: none;
 }
 
 .sql-history > li {
   min-width: 0;
-  background: #223845;
-  border: 1px solid #3a5261;
-  border-radius: 0.45rem;
-  padding: 0.65rem;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid #465e4f;
+  border-radius: 0.3rem;
+  background: #22392d;
+}
+
+.sql-history > li:has(> details[open]) {
+  border-inline-start: 2px solid #c7a476;
+  background: #263e31;
 }
 
 .sql-history summary {
-  cursor: pointer;
-  font-weight: 600;
+  position: relative;
+  display: block;
+  padding: 0.1rem 0 0.1rem 1rem;
+  border-radius: 0.15rem;
+  font-size: 0.81rem;
+  font-weight: 650;
+  list-style: none;
   overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: color var(--motion), background-color var(--motion);
+}
+
+.sql-history summary::-webkit-details-marker {
+  display: none;
+}
+
+.sql-history summary::before {
+  position: absolute;
+  top: 0.54rem;
+  left: 0.18rem;
+  width: 0.33rem;
+  height: 0.33rem;
+  border-top: 1px solid #b4c7b7;
+  border-right: 1px solid #b4c7b7;
+  content: "";
+  transform: rotate(45deg);
+  transition: transform var(--motion);
+}
+
+.sql-history details[open] > summary::before {
+  transform: translateY(-0.1rem) rotate(135deg);
+}
+
+.sql-history summary:hover {
+  color: #fff9e8;
+  background: #334c3d;
 }
 
 .sql-history summary small {
   display: block;
-  margin: 0.35rem 0;
-  color: #bed0d7;
+  margin: 0.25rem 0;
+  color: #c1cfc0;
+  font-family: var(--mono);
+  font-size: 0.65rem;
   font-weight: 400;
 }
 
 .sql-statement {
-  font-size: 0.83rem;
-  margin-top: 0.45rem;
+  min-width: 0;
+  margin-top: 0.3rem;
+}
+
+.sql-statement summary {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 500;
 }
 
 .sql-statement pre {
   overflow: auto;
   max-height: 22rem;
-  margin: 0.4rem 0 0;
-  padding: 0.55rem;
-  background: #101e28;
-  border-radius: 0.35rem;
-  line-height: 1.45;
+  margin: 0.35rem 0 0;
+  padding: 0.65rem;
+  border: 1px solid #3b5546;
+  border-radius: 0.24rem;
+  color: #e1e9d9;
+  background: #13231b;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  line-height: 1.55;
 }
 
 @media (min-width: 901px) {
   .dashboard-shell.sql-pane-open {
     display: grid;
-    grid-template-columns: clamp(16rem, 24vw, 22rem) minmax(0, 1fr);
-  }
-}
-
-@media (min-width: 901px) and (max-width: 1150px) {
-  .sql-pane-open .chart-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: clamp(15rem, 22vw, 21.5rem) minmax(0, 1fr);
   }
 }
 
@@ -145,7 +206,7 @@
     position: fixed;
     inset: 0 auto 0 0;
     z-index: 10;
-    width: min(92vw, 22rem);
-    box-shadow: 0 0 24px rgb(0 0 0 / 35%);
+    width: min(89vw, 22rem);
+    box-shadow: 0 0 0 100vmax #13271c75, 0 0 1.5rem #192b2360;
   }
 }

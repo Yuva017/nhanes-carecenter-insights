@@ -107,7 +107,7 @@ function showCohort(data, selected = []) {
 cohortForm.addEventListener("change", () => {
   result.hidden = true;
   invalidateReview();
-  setStatus("Filters changed. Analyze the cohort to update the results.");
+  setStatus("Filters changed");
 });
 
 cohortForm.addEventListener("submit", async (event) => {
@@ -129,8 +129,8 @@ cohortForm.addEventListener("submit", async (event) => {
     showCohort(data);
     setStatus(
       data.rows.length
-        ? "Select drug classes to build a review list."
-        : "No linked medication entries match these filters.",
+        ? "Select drug classes to build a review list"
+        : "No linked medication entries match these filters",
     );
   } catch (error) {
     setStatus(error.message, true);
@@ -178,7 +178,7 @@ reviewForm.addEventListener("submit", async (event) => {
     showCohort(response, classes);
     if (response.review.status === "rejected") {
       setStatus(
-        `${response.review.reason} Select qualifying classes or adjust the minimum.`,
+        `${response.review.reason} Select qualifying classes or adjust the minimum`,
         true,
         reviewStatus,
       );
@@ -192,7 +192,7 @@ reviewForm.addEventListener("submit", async (event) => {
       ageLabel,
     };
     document.getElementById("cohortReviewSummary").textContent =
-      `${response.review.rows.length} drug classes passed the review rule of ${number.format(minimum)} participants per class.`;
+      `${response.review.rows.length} drug classes passed the review rule of ${number.format(minimum)} participants per class`;
     const reviewedClasses = document.getElementById("cohortReviewedClasses");
     reviewedClasses.replaceChildren(
       ...response.review.rows.map((row) => {
@@ -202,7 +202,7 @@ reviewForm.addEventListener("submit", async (event) => {
       }),
     );
     reviewResult.hidden = false;
-    setStatus("Review list is ready to download.", false, reviewStatus);
+    setStatus("Review list is ready to download", false, reviewStatus);
   } catch (error) {
     setStatus(error.message, true, reviewStatus);
   } finally {
@@ -263,10 +263,7 @@ try {
     period.add(new Option(period_label, cycle_id));
   setStatus("Choose a survey period and age group to begin.");
 } catch {
-  setStatus(
-    "Survey periods could not load. You can still analyze all periods.",
-    true,
-  );
+  setStatus("Survey periods couldn't able to load", true);
 } finally {
   filters.disabled = false;
 }

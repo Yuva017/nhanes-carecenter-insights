@@ -36,7 +36,8 @@ function resultDetails(output) {
   const description = output.columns.length
     ? output.columns.map((column) => column.replaceAll("_", " ")).join(", ")
     : "PostgreSQL messages";
-  const label = output.label ?? `Statement ${output.statement} · ${description}`;
+  const label =
+    output.label ?? `Statement ${output.statement} · ${description}`;
   details.append(element("summary", label));
   for (const notice of output.notices) details.append(element("pre", notice));
   if (!output.columns.length) return details;
@@ -68,7 +69,7 @@ function resultDetails(output) {
   details.append(scroll);
   if (output.truncated)
     details.append(
-      element("p", `Showing the first ${output.rows.length} rows.`),
+      element("p", `Showing the first ${output.rows.length} rows`),
     );
   return details;
 }
@@ -98,8 +99,7 @@ form.addEventListener("submit", async (event) => {
     if (firstResult) firstResult.open = true;
     results.hidden = false;
     setStatus(
-      data.summary ??
-        `${data.statements_executed} statements executed. Expand the results below or view the SQL in the activity pane.`,
+      data.summary ?? `${data.statements_executed} statements executed`,
     );
   } catch (error) {
     setStatus(error.message, true);

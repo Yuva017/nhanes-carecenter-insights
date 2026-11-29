@@ -1,33 +1,78 @@
 .control {
   display: grid;
+  min-width: 0;
   gap: 0.35rem;
-  color: #465761;
-  font-size: 0.8rem;
-  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.77rem;
+  font-weight: 650;
+}
+
+.control:focus-within {
+  color: var(--green-deep);
 }
 
 .control input,
 .control select {
-  min-height: 2.4rem;
-  max-width: 13rem;
-  padding: 0.4rem 0.6rem;
-  border: 1px solid #cbd6da;
-  border-radius: 0.45rem;
-  background: #fff;
-  color: #1d2b37;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.65rem;
+  max-width: 15rem;
+  padding: 0.4rem 0.68rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.3rem;
+  color: var(--ink);
+  background-color: var(--sheet);
   font: inherit;
+  font-size: 0.86rem;
+  transition: border-color var(--motion), background-color var(--motion), box-shadow var(--motion);
 }
 
-.control input:focus,
-.control select:focus {
-  outline: 2px solid #26766e;
-  outline-offset: 2px;
+.control select {
+  appearance: none;
+  padding-inline-end: 1.85rem;
+  background-image:
+    linear-gradient(45deg, transparent 48%, var(--green) 52%),
+    linear-gradient(135deg, var(--green) 48%, transparent 52%);
+  background-position: right 0.86rem center, right 0.56rem center;
+  background-size: 0.3rem 0.3rem;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.control :is(input, select):enabled:hover {
+  border-color: var(--green);
+}
+
+.control :is(input, select):focus {
+  border-color: var(--green);
+  background-color: #fffffc;
+  box-shadow: 0 0 0 2px #46775922;
+}
+
+.control :is(input, select):disabled,
+fieldset:disabled .control :is(input, select) {
+  color: var(--subtle);
+  background-color: var(--inset);
+  cursor: default;
 }
 
 .chart-unavailable {
   display: grid;
   height: 100%;
   place-content: center;
-  color: #64737d;
+  padding: 0.85rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--muted);
+  background: var(--inset);
   font-size: 0.9rem;
+  text-align: center;
+}
+
+@media (forced-colors: active) {
+  .control select {
+    appearance: auto;
+    padding-inline-end: 0.68rem;
+    background-image: none;
+  }
 }

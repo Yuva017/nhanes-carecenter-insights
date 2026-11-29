@@ -18,8 +18,7 @@ try {
   await import("./dashboard.js");
 } catch (error) {
   const status = document.getElementById("dashboardStatus");
-  status.textContent =
-    "The survey charts could not load. Refresh the page to try again.";
+  status.textContent = "The survey charts could not load";
   status.classList.add("status-error");
   console.error(error);
 }

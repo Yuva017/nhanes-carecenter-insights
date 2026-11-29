@@ -49,7 +49,7 @@ const outcomes = await Promise.allSettled(
     } catch (error) {
       const message = document.createElement("p");
       message.className = "chart-unavailable";
-      message.textContent = "Chart data is currently unavailable.";
+      message.textContent = "Chart data is currently unavailable";
       document.getElementById(canvas).replaceWith(message);
       throw error;
     }
@@ -58,6 +58,6 @@ const outcomes = await Promise.allSettled(
 const ready = outcomes.filter(({ status }) => status === "fulfilled").length;
 status.textContent =
   ready === charts.length
-    ? "Charts loaded from PostgreSQL."
-    : `${ready} of ${charts.length} charts loaded. Some datasets are unavailable.`;
+    ? "Charts loaded from PostgreSQL"
+    : `${ready} of ${charts.length} charts loaded. Some datasets are unavailable`;
 status.classList.toggle("status-error", ready === 0);
