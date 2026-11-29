@@ -1,3 +1,12 @@
+SELECT c.relname AS relation, l.mode, l.granted, COUNT(*) AS locks
+FROM pg_locks AS l
+JOIN pg_class AS c ON c.oid = l.relation
+JOIN pg_namespace AS n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public'
+  AND c.relname IN ('participant', 'demographic_profile', 'medication_entry')
+GROUP BY c.relname, l.mode, l.granted
+ORDER BY c.relname, l.mode;
+
 WITH RECURSIVE
 operations(schedule_name, step, tx, item, kind) AS (
     VALUES ('serial', 1, 't1', 'age', 'R'), ('serial', 2, 't1', 'age', 'W'),

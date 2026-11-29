@@ -1,38 +1,28 @@
-CREATE TEMP TABLE medication_review_candidates (
-    drug_class text PRIMARY KEY, participants bigint NOT NULL, entries bigint NOT NULL
-) ON COMMIT DROP;
-
-CREATE TEMP TABLE medication_review_list (
-    drug_class text PRIMARY KEY,
-    minimum_participants integer NOT NULL CHECK (minimum_participants > 0)
-) ON COMMIT DROP;
-
-CREATE FUNCTION pg_temp.enforce_medication_review_threshold() RETURNS trigger
+CREATE PROCEDURE pg_temp.build_medication_review(
+    selected_classes text[], threshold integer, cohort jsonb
+)
 LANGUAGE plpgsql AS $$
-DECLARE participant_total bigint;
+DECLARE
+    problem text;
+    participant_total bigint;
 BEGIN
-    SELECT c.participants INTO participant_total
-      FROM pg_temp.medication_review_candidates AS c
-     WHERE c.drug_class = NEW.drug_class;
-    IF NOT FOUND THEN
-        RAISE EXCEPTION USING ERRCODE = 'P2002', MESSAGE = 'A selected class is no longer in the cohort. Run the analysis again.';
-    END IF;
-    IF participant_total < NEW.minimum_participants THEN
+    SELECT selected.class_name, counts.participants
+    INTO problem, participant_total
+    FROM unnest(selected_classes) WITH ORDINALITY AS selected(class_name, position)
+    LEFT JOIN jsonb_to_recordset(cohort) AS counts(drug_class text, participants bigint)
+        ON counts.drug_class = selected.class_name
+    WHERE counts.participants IS NULL OR counts.participants < threshold
+    ORDER BY selected.position
+    LIMIT 1;
+
+    IF FOUND THEN
+        IF participant_total IS NULL THEN
+            RAISE EXCEPTION USING ERRCODE = 'P2002',
+                MESSAGE = 'A selected class is no longer in the cohort. Run the analysis again.';
+        END IF;
         RAISE EXCEPTION USING ERRCODE = 'P2001',
-            MESSAGE = NEW.drug_class || ' has ' || participant_total ||
-                      ' participants. The review minimum is ' || NEW.minimum_participants || '.';
+            MESSAGE = problem || ' has ' || participant_total ||
+                      ' participants. The review minimum is ' || threshold || '.';
     END IF;
-    RETURN NEW;
 END;
-$$;
-
-CREATE TRIGGER medication_review_threshold
-BEFORE INSERT ON pg_temp.medication_review_list
-FOR EACH ROW EXECUTE FUNCTION pg_temp.enforce_medication_review_threshold();
-
-CREATE PROCEDURE pg_temp.build_medication_review(selected_classes text[], threshold integer)
-LANGUAGE sql AS $$
-    INSERT INTO pg_temp.medication_review_list (drug_class, minimum_participants)
-    SELECT DISTINCT class_name, threshold
-    FROM unnest(selected_classes) AS selections(class_name)
 $$;

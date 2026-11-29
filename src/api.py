@@ -1,4 +1,4 @@
-"""Serve the CareCenter dashboard and its read only aggregate queries."""
+"""Serve the CareCenter dashboard and database checks."""
 
 from functools import lru_cache
 import json
@@ -18,6 +18,7 @@ from .dashboard_validation import ValidationExercise, run_dashboard_validation
 from .database_operations import Scenario, run_medication_operation
 from .db import get_engine
 from .medication_cohort import AgeBand, MedicationReview, analyze_medication_cohort, list_survey_periods
+from .project_validation import ParticipantDemoConflict
 from .sql_activity import capture_sql
 
 logger = logging.getLogger(__name__)
@@ -119,6 +120,8 @@ def dashboard_validation(exercise: ValidationExercise, include_sql: bool = False
     queries = [] if include_sql else None
     try:
         result = run_dashboard_validation(_engine(), exercise, queries)
+    except ParticipantDemoConflict as error:
+        return result_response({"detail": str(error)}, queries, status_code=409)
     except (KeyError, OSError, SQLAlchemyError, RuntimeError) as error:
         logger.warning("Validation exercise %s unavailable (%s)", exercise, type(error).__name__)
         return unavailable("The validation exercise could not finish. Check SQL activity and try again.", queries)

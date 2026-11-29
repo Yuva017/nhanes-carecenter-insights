@@ -1,59 +1,36 @@
-SELECT p.participant_id AS id, p.age_years + 1 AS age_next_year
-FROM participant AS p
-WHERE p.age_years BETWEEN 20 AND 65 AND p.cycle_id IN (10, 11)
-ORDER BY age_next_year DESC, id LIMIT 3;
+SELECT p.participant_id, s.period_label, d.age_years, f.body_mass_index
+FROM public.participant AS p
+JOIN public.survey_cycle AS s USING (cycle_id)
+LEFT JOIN public.demographic_profile AS d USING (participant_id)
+LEFT JOIN public.physiological_profile AS f USING (participant_id)
+ORDER BY p.participant_id
+LIMIT 10;
 
-SELECT DISTINCT d.drug_class
-FROM drug_reference AS d WHERE d.drug_class LIKE 'Cardio%';
-SELECT participant_id, COALESCE(age_years::text, 'Unknown') AS reported_age
-FROM participant WHERE age_years IS NULL;
+SELECT s.period_label, COUNT(*) AS records, ROUND(AVG(f.body_mass_index), 2) AS mean_bmi
+FROM public.survey_cycle AS s
+JOIN public.participant AS p USING (cycle_id)
+JOIN public.physiological_profile AS f USING (participant_id)
+GROUP BY s.start_year, s.period_label
+HAVING COUNT(f.body_mass_index) > 0
+ORDER BY s.start_year;
 
-SELECT c.cycle_id, a.analyte_code
-FROM survey_cycle AS c CROSS JOIN chemical_analyte AS a ORDER BY 1, 2;
-SELECT p.participant_id, r.rule_name
-FROM participant AS p JOIN cohort_rule AS r ON p.age_years >= r.minimum_age ORDER BY 1;
+SELECT f.participant_id, f.body_mass_index
+FROM public.physiological_profile AS f
+WHERE f.body_mass_index > (SELECT AVG(body_mass_index) FROM public.physiological_profile)
+ORDER BY f.body_mass_index DESC, f.participant_id
+LIMIT 10;
 
-SELECT p.participant_id, m.medication_id
-FROM participant AS p INNER JOIN medication_entry AS m ON m.participant_id = p.participant_id
-ORDER BY 1, 2;
-SELECT participant_id, bmi FROM participant JOIN physiological_profile USING (participant_id) ORDER BY 1;
-SELECT participant_id, bmi FROM (SELECT participant_id FROM participant) AS p
-NATURAL JOIN (SELECT participant_id, bmi FROM physiological_profile) AS f ORDER BY 1;
+SELECT s.period_label
+FROM public.survey_cycle AS s
+WHERE NOT EXISTS (
+    SELECT 1 FROM public.participant AS p
+    JOIN public.medication_entry AS m USING (participant_id)
+    WHERE p.cycle_id = s.cycle_id
+)
+ORDER BY s.start_year;
 
-SELECT p.participant_id, f.bmi
-FROM participant AS p LEFT JOIN physiological_profile AS f USING (participant_id) ORDER BY 1;
-SELECT d.drug_code, m.medication_id
-FROM medication_entry AS m RIGHT JOIN drug_reference AS d USING (drug_code) ORDER BY 1, 2;
-WITH bmi_ids AS (SELECT participant_id FROM physiological_profile),
-     med_ids AS (SELECT DISTINCT participant_id FROM medication_entry)
-SELECT participant_id, b.participant_id IS NOT NULL AS has_bmi,
-       m.participant_id IS NOT NULL AS has_med
-FROM bmi_ids AS b FULL OUTER JOIN med_ids AS m USING (participant_id) ORDER BY 1;
-
-SELECT participant_id FROM physiological_profile
-UNION SELECT participant_id FROM medication_entry ORDER BY 1;
-SELECT participant_id FROM physiological_profile
-UNION ALL SELECT participant_id FROM medication_entry ORDER BY 1;
-SELECT participant_id FROM physiological_profile
-INTERSECT SELECT participant_id FROM medication_entry ORDER BY 1;
-SELECT participant_id FROM participant
-EXCEPT SELECT participant_id FROM physiological_profile ORDER BY 1;
-
-SELECT cycle_id, COUNT(*) AS participants, COUNT(age_years) AS ages_observed,
-       MIN(age_years) AS youngest, MAX(age_years) AS oldest,
-       SUM(age_years) AS sum_of_known_ages, ROUND(AVG(age_years), 1) AS mean_age
-FROM participant GROUP BY cycle_id HAVING COUNT(*) >= 2 ORDER BY cycle_id;
-
-SELECT participant_id, bmi FROM physiological_profile
-WHERE bmi > (SELECT AVG(bmi) FROM physiological_profile) ORDER BY bmi DESC;
-SELECT p.participant_id FROM participant AS p
-WHERE NOT EXISTS (SELECT 1 FROM physiological_profile AS f WHERE f.participant_id = p.participant_id)
-ORDER BY 1;
-
-SELECT participant_id FROM participant
-WHERE participant_id IN (SELECT participant_id FROM medication_entry) ORDER BY 1;
-SELECT participant_id, bmi FROM physiological_profile
-WHERE bmi >= ALL (SELECT bmi FROM physiological_profile WHERE bmi IS NOT NULL);
-SELECT per_drug.drug_code, per_drug.entries
-FROM (SELECT drug_code, COUNT(*) AS entries FROM medication_entry GROUP BY drug_code) AS per_drug
-WHERE per_drug.entries >= 2;
+(SELECT participant_id FROM public.demographic_profile
+ EXCEPT
+ SELECT participant_id FROM public.physiological_profile)
+ORDER BY participant_id
+LIMIT 10;

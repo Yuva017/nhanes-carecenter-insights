@@ -139,13 +139,14 @@ for (const button of crudButtons) {
         details.open = true;
         return details;
       });
+      if (step === "insert") proofs.clear();
       proofs.set(step, proof);
       crudSource.textContent = data.source;
       crudOutputs.replaceChildren(
         ...crudButtons.flatMap((control) => proofs.get(control.dataset.crudStep) ?? []),
       );
       crudResults.hidden = false;
-      setStatus(crudStatus, "Step completed in PostgreSQL.");
+      setStatus(crudStatus, data.summary ?? "Step completed in PostgreSQL.");
     } catch (error) {
       setStatus(crudStatus, error.message, true);
     } finally {

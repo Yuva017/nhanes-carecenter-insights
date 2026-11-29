@@ -75,8 +75,8 @@ python -m scripts.check_counts
 - `database/indexes.sql` contains candidate application indexes.
 - `database/validation/` groups SQL checks by schema, query, transaction,
   normalization, concurrency, and performance operations. The
-  `run_validation.sql` entry point includes them in one PostgreSQL session.
-  `src/database_validation.py` runs it using synthetic data and temporary tables.
+  `run_validation.sql` entry point checks the existing survey schema from one
+  PostgreSQL session.
 
 ## SQL verification
 
@@ -116,11 +116,15 @@ with `?include_sql=true` regular API responses keep their existing shape.
 Use `python -m src.analytics.export` to create optional JSON snapshots.
 The live dashboard does not read the exported files.
 
-Open **Database validation** from the dashboard header, select a check, and
-click **Run exercise**. Record counts come from the loaded survey tables.
-The query and rollback checks use sample data, and the index comparison uses
-temporary copies of loaded tables. Expand the results or open SQL activity
-to see the executed statements.
+Open **Database validation** from the dashboard header to run checks on the
+loaded CareCenter tables. The medication check rolls back its test writes.
+The index comparison measures the same queries with index scans disabled and
+with normal planner settings.
+
+The **Participant CRUD** buttons commit changes to the sample
+`CARE_DEMO_CRUD` row in `public.participant` and its demographic profile.
+In Prisma Studio, open the `public` schema and filter by that participant ID.
+Use **Delete participant** and **Verify cascade** to verify.
 
 ## GitHub Actions
 

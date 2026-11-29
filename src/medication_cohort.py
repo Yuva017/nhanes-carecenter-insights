@@ -1,5 +1,6 @@
-"""Analyze loaded medication data and prepare temporary review lists."""
+"""Analyze loaded medication data and prepare review results."""
 
+import json
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -33,17 +34,9 @@ SUMMARY = text("""
     SELECT * FROM pg_temp.medication_cohort_summary(:cycle, :minimum_age, :maximum_age)
     ORDER BY participants DESC NULLS LAST, drug_class
 """)
-CANDIDATES = text("""
-    INSERT INTO pg_temp.medication_review_candidates (drug_class, participants, entries)
-    VALUES (:drug_class, :participants, :entries)
-""")
-BUILD_REVIEW = text("CALL pg_temp.build_medication_review(CAST(:selected AS text[]), :threshold)")
-REVIEW_ROWS = text("""
-    SELECT c.drug_class, c.participants, c.entries
-    FROM pg_temp.medication_review_candidates AS c
-    JOIN pg_temp.medication_review_list AS r USING (drug_class)
-    ORDER BY c.participants DESC, c.drug_class
-""")
+BUILD_REVIEW = text(
+    "CALL pg_temp.build_medication_review(CAST(:selected AS text[]), :threshold, CAST(:cohort AS jsonb))"
+)
 
 
 def list_survey_periods(engine, queries):
@@ -78,19 +71,19 @@ def analyze_medication_cohort(engine, cycle_id, age_band, queries, review=None):
 
 def build_review(connection, rows, review):
     connection.exec_driver_sql((SQL_DIR / "medication_review.sql").read_text(encoding="utf-8"))
-    if rows:
-        connection.execute(CANDIDATES, rows)
     try:
         with connection.begin_nested():
             connection.execute(
                 BUILD_REVIEW,
-                {"selected": review.drug_classes, "threshold": review.minimum_participants},
+                {
+                    "selected": review.drug_classes,
+                    "threshold": review.minimum_participants,
+                    "cohort": json.dumps(rows),
+                },
             )
     except DBAPIError as error:
         if getattr(error.orig, "pgcode", None) not in {"P2001", "P2002"}:
             raise
         return {"status": "rejected", "reason": error.orig.diag.message_primary, "rows": []}
-    return {
-        "status": "accepted",
-        "rows": [dict(row) for row in connection.execute(REVIEW_ROWS).mappings()],
-    }
+    selected = set(review.drug_classes)
+    return {"status": "accepted", "rows": [row for row in rows if row["drug_class"] in selected]}

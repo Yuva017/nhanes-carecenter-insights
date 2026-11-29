@@ -8,7 +8,12 @@
 
   <section id="participantCrud" class="validation-crud" aria-labelledby="participantCrudTitle">
     <h3 id="participantCrudTitle">Participant CRUD</h3>
-    <p>Run each step in PostgreSQL. Each run rebuilds the sample state in temporary tables.</p>
+    <p>Run the steps in order on the shared sample participant.</p>
+    <p class="validation-source">
+      In Prisma Studio, use the <code>public</code> schema and filter
+      <code>participant</code> or <code>demographic_profile</code> by
+      <code>CARE_DEMO_CRUD</code>.
+    </p>
     <div id="participantCrudActions" class="validation-controls" role="group" aria-label="Participant CRUD steps">
       <button type="button" data-crud-step="insert" disabled>1. Insert participant</button>
       <button type="button" data-crud-step="update" disabled>2. Update age</button>
@@ -26,26 +31,13 @@
     <label class="control">
       <span>Validation exercise</span>
       <select id="validationExercise">
-        <optgroup label="SQL testing">
-          <option value="project-counts">Live record counts</option>
-          <option value="project-queries">SQL operations on sample data</option>
-          <option value="project-transaction">
-            Medication trigger and rollback
-          </option>
-          <option value="project-indexes">
-            Three queries before and after indexing
-          </option>
-        </optgroup>
-        <optgroup label="Database validations">
-          <option value="schema">Schema and constraints</option>
-          <option value="queries">SQL queries and joins</option>
-          <option value="transactions">
-            Functions, procedures, triggers, and transactions
-          </option>
-          <option value="normalization">Normalization</option>
-          <option value="concurrency">Concurrency and locking schedules</option>
-          <option value="performance">Indexes and query plans</option>
-        </optgroup>
+        <option value="project-counts">Live record counts</option>
+        <option value="queries">SQL queries and joins</option>
+        <option value="schema">Schema and constraints</option>
+        <option value="project-transaction">Medication constraint and rollback</option>
+        <option value="project-indexes">Compare index plans</option>
+        <option value="normalization">Normalization</option>
+        <option value="concurrency">Concurrency and locking schedules</option>
       </select>
     </label>
     <button id="validationRun" type="submit" disabled>Run exercise</button>

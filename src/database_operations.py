@@ -1,23 +1,21 @@
-"""Exercise fixed PostgreSQL operations on temporary CareCenter sample records."""
+"""Run medication operations against the CareCenter schema and roll back test writes."""
 
-from pathlib import Path
 from typing import Literal
 
-from sqlalchemy import text
-from sqlalchemy.exc import DBAPIError
-
+from .project_validation import expected_sqlstate, insert_demo_medication, seed_medication_demo
 from .sql_activity import capture_sql
 
 Scenario = Literal["summary", "record", "reject"]
-SETUP_SQL = (
-    Path(__file__).resolve().parents[1]
-    / "database" / "validation" / "transactions" / "medication_workbench.sql"
-)
-SUMMARY = text("""
-    SELECT status, pg_temp.workbench_medication_count(case_id) AS medication_count
-    FROM pg_temp.workbench_case WHERE case_id = 1
-""")
-RECORD = text("CALL pg_temp.workbench_record_medication(1, :code)")
+SUMMARY = """
+    SELECT CASE WHEN COUNT(*) = 0 THEN 'Needs review' ELSE 'Recorded' END AS status,
+           COUNT(*) AS medication_count
+    FROM public.medication_entry WHERE participant_id = 'CARE_DEMO_TX'
+"""
+
+
+def reject_demo_medication(connection):
+    with connection.begin_nested():
+        insert_demo_medication(connection, valid=False)
 
 
 def run_medication_operation(engine, scenario: Scenario, queries: list | None = None) -> dict:
@@ -25,27 +23,20 @@ def run_medication_operation(engine, scenario: Scenario, queries: list | None = 
         transaction = connection.begin()
         try:
             connection.exec_driver_sql("SET LOCAL statement_timeout = '5s'")
-            connection.exec_driver_sql(SETUP_SQL.read_text(encoding="utf-8"))
-            before = dict(connection.execute(SUMMARY).mappings().one())
+            seed_medication_demo(connection)
+            before = dict(connection.exec_driver_sql(SUMMARY).mappings().one())
             trigger = "Not invoked"
-            steps = ["Read the sample case with the medication-count function."]
+            steps = ["Read the sample medication count from the project tables."]
             if scenario == "record":
-                connection.execute(RECORD, {"code": "SAMPLE-RX"})
+                insert_demo_medication(connection, valid=True)
                 trigger = "Accepted valid code"
-                steps.append("Called the procedure. The trigger accepted SAMPLE-RX.")
+                steps.append("PostgreSQL accepted the medication entry.")
             elif scenario == "reject":
-                try:
-                    with connection.begin_nested():
-                        connection.execute(RECORD, {"code": "UNKNOWN-RX"})
-                except DBAPIError as error:
-                    if getattr(error.orig, "pgcode", None) != "P2001":
-                        raise
-                    trigger = "Rejected invalid code (P2001)"
-                    steps.append("The trigger rejected UNKNOWN-RX. Rollback to the savepoint undid the procedure's status update.")
-                else:
-                    raise RuntimeError("The trigger should have rejected the unknown sample drug code.")
-            after = dict(connection.execute(SUMMARY).mappings().one())
-            steps.append("Read the case again before discarding the temporary data.")
+                state = expected_sqlstate(lambda: reject_demo_medication(connection), "23503", "P0001")
+                trigger = f"Rejected invalid code ({state})"
+                steps.append("PostgreSQL rejected the unknown drug code and restored the savepoint.")
+            after = dict(connection.exec_driver_sql(SUMMARY).mappings().one())
+            steps.append("Read the case again before rolling back the test rows.")
         finally:
             transaction.rollback()
             if queries is not None:

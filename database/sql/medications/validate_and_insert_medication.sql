@@ -1,10 +1,3 @@
-CREATE TABLE IF NOT EXISTS transaction_log (
-    log_id        BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    occurred_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-    operation     VARCHAR(60) NOT NULL,
-    error_message TEXT
-);
-
 CREATE OR REPLACE FUNCTION trg_medication_validate()
 RETURNS TRIGGER AS $$
 BEGIN
