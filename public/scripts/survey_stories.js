@@ -92,6 +92,101 @@ export function createDietaryChart(rows) {
   baseline.addEventListener("change", update);
 }
 
+export function createDiabetesChart(rows) {
+  const period = document.getElementById("diabetesPeriod");
+  const summary = document.getElementById("diabetesSummary");
+  const table = document.getElementById("diabetesTable");
+  const groups = ageGroups.filter(({ key }) => key !== "unknown");
+  const series = [
+    { key: "reported_diabetes", label: "Diabetes", color: "#26766e" },
+    {
+      key: "reported_borderline",
+      label: "Borderline or prediabetes",
+      color: "#a3652c",
+    },
+  ];
+  const periods = new Map(rows.map((row) => [row.cycle_id, row.period_label]));
+  for (const [id, label] of periods) period.add(new Option(label, id));
+
+  let totals = [];
+  const chart = new Chart(document.getElementById("diabetesChart"), {
+    type: "bar",
+    data: {
+      labels: groups.map(({ label }) => label),
+      datasets: series.map(({ label, color }) => ({
+        label,
+        backgroundColor: color,
+        data: [],
+      })),
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      scales: {
+        x: {
+          beginAtZero: true,
+          ticks: { callback: (value) => percent.format(value) },
+        },
+        y: { grid: { display: false } },
+      },
+      plugins: {
+        legend: { position: "bottom", labels: { boxWidth: 12 } },
+        tooltip: {
+          callbacks: {
+            label: ({ dataIndex, datasetIndex, raw }) => {
+              const { key, label } = series[datasetIndex];
+              const group = totals[dataIndex];
+              return `${label}: ${percent.format(raw)} (${count.format(group[key])} of ${count.format(group.respondents)})`;
+            },
+          },
+        },
+      },
+    },
+  });
+
+  function update() {
+    const selectedPeriod = period.value ? Number(period.value) : null;
+    const byAge = new Map(groups.map(({ key }) => [
+      key,
+      { reported_diabetes: 0, reported_borderline: 0, respondents: 0 },
+    ]));
+    for (const row of rows) {
+      if (selectedPeriod !== null && row.cycle_id !== selectedPeriod) continue;
+      const group = byAge.get(row.age_group);
+      group.reported_diabetes += row.reported_diabetes;
+      group.reported_borderline += row.reported_borderline;
+      group.respondents += row.respondents;
+    }
+    totals = [...byAge.values()];
+    const respondents = totals.reduce((sum, group) => sum + group.respondents, 0);
+    summary.textContent = `${count.format(respondents)} ${respondents === 1 ? "respondent" : "respondents"}`;
+    chart.data.datasets.forEach((dataset, index) => {
+      const { key } = series[index];
+      dataset.data = totals.map((group) =>
+        group.respondents ? group[key] / group.respondents : null,
+      );
+    });
+    chart.update();
+    table.replaceChildren(
+      ...totals.map((group, index) => tableRow(groups[index].label, [
+        ...series.map(({ key }) =>
+          group.respondents
+            ? `${count.format(group[key])} (${percent.format(group[key] / group.respondents)})`
+            : "—",
+        ),
+        count.format(group.respondents),
+      ])),
+    );
+  }
+
+  update();
+  period.disabled = false;
+  document.getElementById("diabetesDetails").hidden = false;
+  period.addEventListener("change", update);
+}
+
 export function createCoverageChart(rows) {
   if (!Number.isInteger(rows[0].with_both))
     throw new Error("Coverage overlap data is unavailable");

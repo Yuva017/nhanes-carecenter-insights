@@ -133,6 +133,32 @@
     </details>
   </article>
 
+  <article class="chart-card survey-story" aria-labelledby="diabetesTitle">
+    <div class="card-heading">
+      <div>
+        <h2 id="diabetesTitle">Reported diabetes by age group</h2>
+        <p>Compare how often respondents reported diabetes or a borderline diagnosis</p>
+      </div>
+    </div>
+    <div class="story-toolbar">
+      <label class="control"><span>Survey period</span><select id="diabetesPeriod" disabled><option value="">All periods</option></select></label>
+      <output class="story-context" id="diabetesSummary"></output>
+    </div>
+    <div class="chart-frame diabetes-frame">
+      <canvas id="diabetesChart" role="img" aria-label="Share of respondents reporting diabetes or borderline diabetes by age group" aria-describedby="diabetesNote"></canvas>
+    </div>
+    <p class="story-note" id="diabetesNote">Shares are unweighted and use Yes, No and Borderline responses from participants with a recorded age.</p>
+    <details class="story-details" id="diabetesDetails" hidden>
+      <summary>View response counts and shares</summary>
+      <div class="story-table-scroll">
+        <table class="story-table">
+          <thead><tr><th scope="col">Age group</th><th scope="col">Diabetes</th><th scope="col">Borderline</th><th scope="col">Respondents</th></tr></thead>
+          <tbody id="diabetesTable"></tbody>
+        </table>
+      </div>
+    </details>
+  </article>
+
   <article class="chart-card survey-story" aria-labelledby="coverageTitle">
     <div class="card-heading">
       <div>

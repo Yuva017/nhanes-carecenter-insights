@@ -3,6 +3,7 @@ import { createBmiChart } from "./bmi_explorer.js";
 import { createDrugChart } from "./drug_class_chart.js";
 import {
   createCoverageChart,
+  createDiabetesChart,
   createDietaryChart,
   createMedicationCoverageChart,
   createSystolicChart,
@@ -30,6 +31,7 @@ const charts = [
   ["bmi_by_age_cycle", "bmiChart", createBmiChart],
   ["meds_by_age_cycle", "drugChart", createDrugChart],
   ["energy_by_cycle", "dietaryChart", createDietaryChart],
+  ["diabetes_by_age_cycle", "diabetesChart", createDiabetesChart],
   ["coverage_by_cycle", "coverageChart", createCoverageChart],
   ["systolic_percentiles_by_age", "systolicChart", createSystolicChart],
   [

@@ -2,6 +2,10 @@
   --card-accent: #b07d50;
 }
 
+.survey-story[aria-labelledby="diabetesTitle"] {
+  --card-accent: #26766e;
+}
+
 .survey-story[aria-labelledby="coverageTitle"] {
   --card-accent: #728d6e;
 }
@@ -193,7 +197,8 @@
   font-weight: 400;
 }
 
-.survey-story .pressure-frame {
+.survey-story .pressure-frame,
+.survey-story .diabetes-frame {
   height: 270px;
 }
 

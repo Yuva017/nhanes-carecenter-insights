@@ -13,7 +13,7 @@ async function mountSection(id, templatePath) {
 try {
   await mountSection(
     "surveyCharts",
-    "../sections/survey_charts.html?v=survey-stories-2",
+    "../sections/survey_charts.html?v=diabetes-chart-1",
   );
   await import("./dashboard.js");
 } catch (error) {
