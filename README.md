@@ -37,6 +37,11 @@ public/                     Chart.js dashboard (Render or GitHub Pages)
 
 ## Quick start
 
+Use the [database restore guide](database/README.md#restore-a-database-snapshot)
+to load the included SQL dump into local or hosted PostgreSQL.
+
+To build the database from the source CSVs then start with the setup below.
+
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
@@ -80,7 +85,7 @@ python -m scripts.check_counts
 
 ## SQL verification
 
-Run the project-schema examples against a disposable database with the CareCenter
+Run the project schema examples against a disposable database with the CareCenter
 schema and data loaded:
 
 ```bash

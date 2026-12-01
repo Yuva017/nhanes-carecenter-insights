@@ -8,22 +8,59 @@
   — Nguyen et al.
 - [Harmonized NHANES publication](https://pubmed.ncbi.nlm.nih.gov/36798185/)
 
-The SQL dump contains the loaded PostgreSQL snapshot. The raw Kaggle CSVs can
-be retrieved with the script below. They are stored under `data/raw/` and kept
-outside Git. Kaggle serves its current dataset version.
+The compressed SQL dump [carecenter.sql.gz](carecenter.sql.gz) contains the
+loaded PostgreSQL snapshot. The raw Kaggle CSVs can be retrieved with the
+script below. They are stored under `data/raw/` and kept outside Git.
+Kaggle serves its current dataset version.
 
 ## Restore a database snapshot
 
-From the directory containing `carecenter.sql`, set `DATABASE_URL` to a new,
-empty PostgreSQL database. Use `psql` 18 with PostgreSQL 17 or newer.
+The dump restores the public schema, survey records, and database routines.
+Run the commands from the repository root. Use `psql` 18 with PostgreSQL 17
+or newer and choose a new, empty database.
+
+### Hosted PostgreSQL
+
+Export `DATABASE_URL` in your terminal using the direct connection string for
+the empty hosted database.
 
 ```bash
-psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f carecenter.sql
+gzip -dc database/carecenter.sql.gz |
+  psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f -
 pip install -r requirements.txt
 python -m scripts.check_counts
 ```
 
-The dump contains the public schema, survey records, and database routines.
+### Local PostgreSQL
+
+These commands connect to the local server explicitly and prompt for the
+local `postgres` password. Choose another database name if
+`carecenter_restore_test` already exists.
+
+```bash
+createdb -h localhost -p 5432 -U postgres -W carecenter_restore_test &&
+  gzip -dc database/carecenter.sql.gz |
+  psql -h localhost -p 5432 -U postgres -W -d carecenter_restore_test \
+    -X -v ON_ERROR_STOP=1 --single-transaction -f -
+```
+
+If you already have a working local connection you can use its
+saved credentials. Decompress the dump first.
+
+```bash
+gzip -dc database/carecenter.sql.gz > /tmp/carecenter.sql
+```
+
+1. Create a new empty database with your local connection.
+2. Right click that database and choose **Tools → Execute script**. Select
+   `/tmp/carecenter.sql` and click **Start**. Use the PostgreSQL 18 client
+   if DBeaver asks for a local client.
+3. Open a SQL editor connected to the restored database and run the checks below.
+
+```sql
+SELECT COUNT(*) AS participants FROM public.participant;
+SELECT COUNT(*) AS survey_cycles FROM public.survey_cycle;
+```
 
 ## Rebuild from Raw Source
 
