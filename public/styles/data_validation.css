@@ -74,6 +74,36 @@
   max-width: none;
 }
 
+.rollback-inputs:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  flex: 1 0 100%;
+  min-width: 0;
+  gap: 0.65rem 0.85rem;
+  margin: 0;
+  padding: 0.65rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.rollback-inputs legend {
+  padding-right: 0.5rem;
+  color: var(--green-deep);
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.rollback-inputs p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.81rem;
+}
+
+.rollback-inputs input {
+  max-width: none;
+}
+
 .validation-status,
 .validation-results {
   margin-top: 0.9rem;

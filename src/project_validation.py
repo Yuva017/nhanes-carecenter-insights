@@ -1,15 +1,18 @@
 """Run CareCenter database checks from the dashboard."""
 
+from decimal import Decimal
 from functools import partial
 import json
 from pathlib import Path
+from typing import Annotated
 
+from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlparse import split
 
 from .db import survey_record_counts
-from .sql_activity import record_sql_result
+from .sql_activity import capture_sql, record_sql_result
 
 DATABASE = Path(__file__).resolve().parents[1] / "database"
 PARTICIPANT_CHANGES = "sql/participants/manage_participant.sql"
@@ -26,17 +29,61 @@ PARTICIPANT_STEP_RANGES = {
     "delete": (3, 4),
     "verify": (4, 5),
 }
-MEDICATION_SEED = "validation/transactions/participant_medication_seed.sql"
+DEMO_PARTICIPANT = text("""
+    INSERT INTO public.participant (participant_id, source_seqn, cycle_id)
+    VALUES (:participant_id, 999997, COALESCE(:cycle_id, (
+        SELECT cycle_id FROM public.survey_cycle ORDER BY start_year, cycle_id LIMIT 1
+    )))
+""")
+DEMO_PROFILE = text("""
+    INSERT INTO public.physiological_profile (participant_id, body_mass_index, systolic_bp)
+    VALUES (:participant_id, :starting_bmi, 120)
+""")
 MEDICATION_INSERT = text("""
     INSERT INTO public.medication_entry (participant_id, source_row_no, drug_code, duration_days)
-    VALUES ('CARE_DEMO_TX', :source_row_no, CASE WHEN :valid
-        THEN (SELECT MIN(drug_code) FROM public.drug_reference)
-        ELSE 'CARE_DEMO_MISSING_RX' END, 30)
+    VALUES (:participant_id, :source_row_no, CASE WHEN :source_row_no = 1
+        THEN COALESCE(:valid_drug_code, (SELECT MIN(drug_code) FROM public.drug_reference))
+        ELSE :rejected_drug_code END, :duration_days)
 """)
-DEMO_BMI = "SELECT body_mass_index FROM public.physiological_profile WHERE participant_id = 'CARE_DEMO_TX'"
+DEMO_BMI = text("""
+    SELECT body_mass_index FROM public.physiological_profile WHERE participant_id = :participant_id
+""")
+DEMO_UPDATE = text("""
+    UPDATE public.physiological_profile SET body_mass_index = :attempted_bmi
+    WHERE participant_id = :participant_id
+""")
+DEMO_STATE = text("""
+    SELECT f.body_mass_index AS bmi,
+           COUNT(m.medication_id) AS medication_entries,
+           COUNT(*) FILTER (WHERE m.source_row_no = 2) AS second_medication_entries
+    FROM public.physiological_profile AS f
+    LEFT JOIN public.medication_entry AS m USING (participant_id)
+    WHERE f.participant_id = :participant_id
+    GROUP BY f.body_mass_index
+""")
+
+ParticipantID = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
+DrugCode = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+DemoBMI = Annotated[Decimal, Field(gt=0, max_digits=7, decimal_places=2)]
+MedicationDays = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
+DEFAULT_REJECTED_DRUG_CODE = "CARE_DEMO_MISSING_RX"
+
+
+class MedicationRollback(BaseModel):
+    participant_id: ParticipantID = "CARE_DEMO_TX"
+    cycle_id: int | None = None
+    valid_drug_code: DrugCode | None = None
+    rejected_drug_code: DrugCode | None = None
+    starting_bmi: DemoBMI = Decimal("25")
+    attempted_bmi: DemoBMI = Decimal("42")
+    duration_days: MedicationDays = Decimal("30")
 
 
 class ParticipantDemoConflict(Exception):
+    pass
+
+
+class MedicationRollbackInputError(ValueError):
     pass
 
 
@@ -102,12 +149,31 @@ def participant_crud(connection, *, step):
     return {"source": f"database/{PARTICIPANT_CHANGES}", "outputs": outputs, "summary": summary}
 
 
-def seed_medication_demo(connection):
-    connection.exec_driver_sql((DATABASE / MEDICATION_SEED).read_text(encoding="utf-8"))
+def list_rollback_options(engine, queries):
+    options = {}
+    with engine.connect() as connection, capture_sql(connection, queries):
+        for key, statement in (
+            ("periods", "SELECT cycle_id, period_label FROM public.survey_cycle ORDER BY start_year, cycle_id"),
+            ("drugs", "SELECT drug_code, drug_label FROM public.drug_reference ORDER BY drug_code"),
+        ):
+            with connection.exec_driver_sql(statement) as result:
+                rows = result.mappings().all()
+                record_sql_result(connection, result.keys(), rows, row_count=len(rows))
+                options[key] = [dict(row) for row in rows]
+    return options
 
 
-def insert_demo_medication(connection, *, valid):
-    connection.execute(MEDICATION_INSERT, {"source_row_no": 1 if valid else 2, "valid": valid}).close()
+def seed_medication_demo(connection, demo=None):
+    inputs = (demo or MedicationRollback()).model_dump()
+    connection.execute(DEMO_PARTICIPANT, inputs).close()
+    connection.execute(DEMO_PROFILE, inputs).close()
+
+
+def insert_demo_medication(connection, *, second=False, demo=None):
+    inputs = (demo or MedicationRollback(rejected_drug_code=DEFAULT_REJECTED_DRUG_CODE)).model_dump()
+    connection.execute(MEDICATION_INSERT, {
+        **inputs, "source_row_no": 2 if second else 1,
+    }).close()
 
 
 def expected_sqlstate(operation, *states):
@@ -121,45 +187,71 @@ def expected_sqlstate(operation, *states):
     raise RuntimeError(f"Expected PostgreSQL to return one of {states}")
 
 
-def project_transaction(connection):
+def project_transaction(connection, demo=None):
+    demo = demo or MedicationRollback(rejected_drug_code=DEFAULT_REJECTED_DRUG_CODE)
+    if demo.starting_bmi == demo.attempted_bmi:
+        raise MedicationRollbackInputError("Enter a different BMI for the attempted update.")
+
+    inputs = demo.model_dump()
+    has_second_medication = demo.rejected_drug_code is not None
+    trigger_state = None
     connection.exec_driver_sql("BEGIN")
     try:
-        seed_medication_demo(connection)
-        insert_demo_medication(connection, valid=True)
-        connection.exec_driver_sql("SAVEPOINT before_medication_change")
-        connection.exec_driver_sql("""
-            UPDATE public.physiological_profile SET body_mass_index = 42
-            WHERE participant_id = 'CARE_DEMO_TX'
-        """)
-        trigger_state = expected_sqlstate(
-            lambda: insert_demo_medication(connection, valid=False), "23503", "P0001"
-        )
-        aborted_state = expected_sqlstate(lambda: connection.exec_driver_sql(DEMO_BMI), "25P02")
-        connection.exec_driver_sql("ROLLBACK TO SAVEPOINT before_medication_change")
-        result = query_output(connection, "State after rollback to savepoint", """
-            SELECT f.body_mass_index AS bmi_after_rollback,
-                   COUNT(*) FILTER (WHERE m.source_row_no = 1) AS valid_entries,
-                   COUNT(*) FILTER (WHERE m.source_row_no = 2) AS rejected_entries
-            FROM public.physiological_profile AS f
-            LEFT JOIN public.medication_entry AS m USING (participant_id)
-            WHERE f.participant_id = 'CARE_DEMO_TX'
-            GROUP BY f.body_mass_index
-        """)
+        try:
+            seed_medication_demo(connection, demo)
+            insert_demo_medication(connection, demo=demo)
+        except DBAPIError as error:
+            state = getattr(error.orig, "pgcode", None)
+            constraint = getattr(error.orig.diag, "constraint_name", None)
+            if state == "23505" and constraint == "participant_pkey":
+                raise ParticipantDemoConflict("That participant ID already exists. Enter a new demo ID.") from error
+            if state == "23503" and constraint == "fk_participant_cycle":
+                raise MedicationRollbackInputError("Choose a survey period that exists in the database.") from error
+            if (state == "23503" and constraint == "fk_med_drug") or state == "P0001":
+                raise MedicationRollbackInputError("Choose a valid drug code from the reference list.") from error
+            raise
+
+        if has_second_medication:
+            connection.exec_driver_sql("SAVEPOINT before_medication_change")
+        connection.execute(DEMO_UPDATE, inputs).close()
+        if has_second_medication:
+            try:
+                insert_demo_medication(connection, second=True, demo=demo)
+            except DBAPIError as error:
+                trigger_state = getattr(error.orig, "pgcode", None)
+                if trigger_state not in {"23503", "P0001"}:
+                    raise
+                aborted_state = expected_sqlstate(lambda: connection.execute(DEMO_BMI, inputs), "25P02")
+                connection.exec_driver_sql("ROLLBACK TO SAVEPOINT before_medication_change")
+        with connection.execute(DEMO_STATE, inputs) as result:
+            columns = result.keys()
+            rows = [list(row) for row in result]
+            record_sql_result(connection, columns, rows)
     finally:
         connection.exec_driver_sql("ROLLBACK")
 
-    if result["rows"] != [[25, 1, 0]]:
-        raise RuntimeError("The rollback check returned an unexpected database state")
-    return {
-        "source": "database/validation/project_transaction.sql",
-        "summary": "PostgreSQL rejected the unknown drug code and restored BMI to 25. The final rollback cleared the test rows.",
-        "outputs": [
-            result,
+    if trigger_state is not None:
+        expected = [demo.starting_bmi, 1, 0]
+        summary = f"PostgreSQL rejected {demo.rejected_drug_code} and restored BMI to {demo.starting_bmi}."
+        outputs = [
+            output("State after rollback to savepoint", ("bmi_after_rollback", "valid_entries", "rejected_entries"), rows),
             output("Expected PostgreSQL errors", ("step", "SQLSTATE"), [
                 ["Medication drug code rejected", trigger_state],
                 ["Next statement was blocked in the aborted transaction", aborted_state],
             ]),
-        ],
+        ]
+    else:
+        entries = 2 if has_second_medication else 1
+        expected = [demo.attempted_bmi, entries, entries - 1]
+        medication = "two medications" if has_second_medication else "one medication"
+        summary = f"PostgreSQL updated BMI to {demo.attempted_bmi} and inserted {medication}."
+        outputs = [output("Successful changes before cleanup", columns, rows)]
+    if rows != [expected]:
+        raise RuntimeError("The transaction check returned an unexpected database state")
+    return {
+        "source": "src/project_validation.py",
+        "summary": f"{summary} The final rollback cleared the test rows.",
+        "outputs": outputs,
     }
 
 

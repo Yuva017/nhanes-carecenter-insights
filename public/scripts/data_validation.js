@@ -7,6 +7,9 @@ const status = document.getElementById("validationStatus");
 const results = document.getElementById("validationResults");
 const source = document.getElementById("validationSource");
 const outputs = document.getElementById("validationOutputs");
+const rollbackInputs = document.getElementById("rollbackInputs");
+const rollbackExercise = "project-transaction";
+let rollbackOptions;
 const numberFormat = new Intl.NumberFormat(undefined, {
   maximumFractionDigits: 6,
 });
@@ -75,24 +78,69 @@ function resultDetails(output) {
   return details;
 }
 
-exercise.addEventListener("change", () => {
+async function updateExercise() {
   results.hidden = true;
   setStatus(status, "");
-});
+  const showRollback = exercise.value === rollbackExercise;
+  rollbackInputs.hidden = !showRollback;
+  rollbackInputs.disabled = true;
+  run.disabled = showRollback;
+  if (!showRollback) return;
+  setStatus(status, "Loading survey periods and drug codes…");
+
+  try {
+    rollbackOptions ??= requestAPI(
+      "validation/medication-rollback/options",
+      "Load medication rollback options",
+    ).then(({ periods, drugs }) => {
+      if (!periods.length || !drugs.length) {
+        throw new Error("The database needs survey periods and drug codes to run this exercise.");
+      }
+      const period = form.elements.namedItem("cycle_id");
+      const drug = form.elements.namedItem("valid_drug_code");
+      for (const { cycle_id, period_label } of periods) period.add(new Option(period_label, cycle_id));
+      for (const { drug_code, drug_label } of drugs) {
+        const label = drug_label ? `${drug_code} · ${drug_label}` : drug_code;
+        drug.add(new Option(label, drug_code));
+      }
+    });
+    await rollbackOptions;
+  } catch (error) {
+    rollbackOptions = undefined;
+    if (exercise.value === rollbackExercise) setStatus(status, error.message, true);
+    return;
+  }
+
+  if (exercise.value === rollbackExercise) {
+    rollbackInputs.disabled = false;
+    run.disabled = false;
+    setStatus(status, "");
+  }
+}
+
+exercise.addEventListener("change", updateExercise);
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (run.disabled) return;
   const label = exercise.selectedOptions[0].textContent;
+  const options = { method: "POST" };
+  if (exercise.value === rollbackExercise) {
+    const values = Object.fromEntries(new FormData(form));
+    if (!values.rejected_drug_code.trim()) delete values.rejected_drug_code;
+    options.headers = { "Content-Type": "application/json" };
+    options.body = JSON.stringify(values);
+  }
   run.disabled = true;
   exercise.disabled = true;
+  rollbackInputs.disabled = true;
   results.hidden = true;
   setStatus(status, "Running validation in PostgreSQL…");
   try {
     const data = await requestAPI(
       `validation/${exercise.value}`,
       `Validation · ${label}`,
-      { method: "POST" },
+      options,
     );
     source.textContent = data.source ?? `database/validation/${data.file}`;
     outputs.replaceChildren(...data.outputs.map(resultDetails));
@@ -108,10 +156,11 @@ form.addEventListener("submit", async (event) => {
   } finally {
     exercise.disabled = false;
     run.disabled = false;
+    rollbackInputs.disabled = rollbackInputs.hidden;
   }
 });
 
-run.disabled = false;
+updateExercise();
 
 const crudActions = document.getElementById("participantCrudActions");
 const crudStatus = document.getElementById("participantCrudStatus");

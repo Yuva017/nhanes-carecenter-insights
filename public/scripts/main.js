@@ -51,7 +51,7 @@ await loadPanel(
 );
 await loadPanel(
   "dataValidation",
-  "../sections/data_validation.html?v=validation-6",
+  "../sections/data_validation.html?v=rollback-inputs-2",
   "./data_validation.js",
   "Database validation could not load. Refresh the page to try again.",
 );

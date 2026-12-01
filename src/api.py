@@ -18,7 +18,7 @@ from .dashboard_validation import ValidationExercise, run_dashboard_validation
 from .database_operations import Scenario, run_medication_operation
 from .db import get_engine
 from .medication_cohort import AgeBand, MedicationReview, analyze_medication_cohort, list_survey_periods
-from .project_validation import ParticipantDemoConflict
+from .project_validation import MedicationRollback, MedicationRollbackInputError, ParticipantDemoConflict, list_rollback_options
 from .sql_activity import RESULT_PREVIEW_ROWS, capture_sql, record_sql_result
 
 logger = logging.getLogger(__name__)
@@ -118,13 +118,28 @@ def cohort_response(cycle_id, age_band, include_sql, review=None):
     return result_response(result, queries)
 
 
-@app.post("/api/validation/{exercise}")
-def dashboard_validation(exercise: ValidationExercise, include_sql: bool = False):
+@app.get("/api/validation/medication-rollback/options")
+def rollback_options(include_sql: bool = False):
     queries = [] if include_sql else None
     try:
-        result = run_dashboard_validation(engine(), exercise, queries)
+        result = list_rollback_options(engine(), queries)
+    except (KeyError, OSError, SQLAlchemyError) as error:
+        logger.warning("Medication rollback options unavailable (%s)", type(error).__name__)
+        return unavailable("Survey periods and drug codes are unavailable.", queries)
+    return result_response(result, queries)
+
+
+@app.post("/api/validation/{exercise}")
+def dashboard_validation(exercise: ValidationExercise, include_sql: bool = False, rollback: MedicationRollback | None = None):
+    queries = [] if include_sql else None
+    if rollback is not None and exercise not in {"project-transaction", "transactions"}:
+        return result_response({"detail": "These inputs apply to the medication rollback exercise."}, queries, status_code=422)
+    try:
+        result = run_dashboard_validation(engine(), exercise, queries, rollback)
     except ParticipantDemoConflict as error:
         return result_response({"detail": str(error)}, queries, status_code=409)
+    except MedicationRollbackInputError as error:
+        return result_response({"detail": str(error)}, queries, status_code=422)
     except (KeyError, OSError, SQLAlchemyError, RuntimeError) as error:
         logger.warning("Validation exercise %s unavailable (%s)", exercise, type(error).__name__)
         return unavailable("The validation exercise could not finish. Check SQL activity and try again.", queries)

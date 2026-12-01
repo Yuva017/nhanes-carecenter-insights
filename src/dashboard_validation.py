@@ -5,7 +5,7 @@ from typing import Literal
 from sqlparse import split
 
 from .database_validation import VALIDATION_SCRIPT
-from .project_validation import PROJECT_CHECKS
+from .project_validation import PROJECT_CHECKS, MedicationRollback, project_transaction
 from .sql_activity import capture_sql, record_sql_result
 
 ValidationExercise = Literal[
@@ -25,13 +25,15 @@ EXERCISES = {
 PREVIEW_ROWS = 50
 
 
-def run_dashboard_validation(engine, exercise: ValidationExercise, queries):
+def run_dashboard_validation(engine, exercise: ValidationExercise, queries, rollback: MedicationRollback | None = None):
     with engine.connect() as connection:
         connection = connection.execution_options(isolation_level="AUTOCOMMIT")
         connection.detach()
         with capture_sql(connection, queries):
             connection.exec_driver_sql("SET search_path TO public, pg_catalog, pg_temp")
             connection.exec_driver_sql("SET statement_timeout = '10s'")
+            if rollback is not None:
+                return project_transaction(connection, rollback)
             if exercise in PROJECT_CHECKS:
                 return PROJECT_CHECKS[exercise](connection)
             exercise_file = EXERCISES[exercise]

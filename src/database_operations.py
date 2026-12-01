@@ -15,7 +15,7 @@ SUMMARY = """
 
 def reject_demo_medication(connection):
     with connection.begin_nested():
-        insert_demo_medication(connection, valid=False)
+        insert_demo_medication(connection, second=True)
 
 
 def medication_summary(connection):
@@ -35,7 +35,7 @@ def run_medication_operation(engine, scenario: Scenario, queries: list | None = 
             trigger = "Not invoked"
             steps = ["Read the sample medication count from the project tables."]
             if scenario == "record":
-                insert_demo_medication(connection, valid=True)
+                insert_demo_medication(connection)
                 trigger = "Accepted valid code"
                 steps.append("PostgreSQL accepted the medication entry.")
             elif scenario == "reject":
