@@ -34,17 +34,23 @@
 }
 
 .sql-pane {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100dvh;
+  --pane-gap: clamp(0.65rem, 1.4vw, 1.25rem);
+  position: fixed;
+  z-index: 10;
+  inset-block-start: var(--pane-gap);
+  inset-inline-start: var(--pane-gap);
+  width: min(calc(100% - 2 * var(--pane-gap)), clamp(26rem, 42vw, 36rem));
+  max-height: calc(100vh - 2 * var(--pane-gap));
+  max-height: calc(100dvh - 2 * var(--pane-gap));
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-color: #62786c #192d23;
-  padding: 1.35rem 1rem;
-  border-right: 1px solid #344d40;
+  padding: clamp(0.85rem, 2vw, 1.35rem);
+  border: 1px solid #344d40;
+  border-radius: var(--radius);
   color: #edf0e5;
   background: #192d23;
+  box-shadow: 0 0.75rem 2rem #13231b55;
   color-scheme: dark;
 }
 
@@ -190,8 +196,10 @@
   color: #e1e9d9;
   background: #13231b;
   font-family: var(--mono);
-  font-size: 0.74rem;
+  font-size: 0.82rem;
   line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .sql-result-label {
@@ -233,21 +241,4 @@
 
 .sql-result-scroll tbody tr:last-child td {
   border-bottom: 0;
-}
-
-@media (min-width: 901px) {
-  .dashboard-shell.sql-pane-open {
-    display: grid;
-    grid-template-columns: clamp(15rem, 22vw, 21.5rem) minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 900px) {
-  .sql-pane {
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 10;
-    width: min(89vw, 22rem);
-    box-shadow: 0 0 0 100vmax #13271c75, 0 0 1.5rem #192b2360;
-  }
 }

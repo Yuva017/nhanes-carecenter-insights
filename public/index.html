@@ -21,10 +21,46 @@
       href="styles/medication_workflow.css?v=medication-cohort-1"
     />
     <link rel="stylesheet" href="styles/data_validation.css?v=rollback-inputs-1" />
-    <link rel="stylesheet" href="styles/sql_activity.css?v=sql-results-1" />
+    <link rel="stylesheet" href="styles/sql_activity.css?v=sql-overlay-1" />
   </head>
   <body>
     <div class="dashboard-shell">
+      <main class="dashboard">
+        <header class="page-header">
+          <div class="dashboard-heading">
+            <p class="eyebrow">NHANES · 1988–2018</p>
+            <button
+              class="sql-toggle"
+              id="sqlActivityToggle"
+              type="button"
+              aria-controls="sqlActivity"
+              aria-expanded="false"
+              hidden
+            >
+              Show SQL activity
+            </button>
+          </div>
+          <h1>CareCenter Insights</h1>
+          <p class="intro">
+            Explore health, medication, and dietary trends from the survey
+            database
+          </p>
+          <output id="dashboardStatus" class="status" aria-live="polite">
+            Loading chart data…
+          </output>
+          <a class="validation-link" href="#dataValidation"
+            >Database validation</a
+          >
+        </header>
+
+        <div id="surveyCharts"></div>
+        <div id="medicationWorkflow"></div>
+        <div id="dataValidation"></div>
+        <noscript
+          >Enable JavaScript to load the dashboard and validation
+          exercises</noscript
+        >
+      </main>
       <aside
         id="sqlActivity"
         class="sql-pane"
@@ -64,42 +100,6 @@
           aria-label="Recent SQL requests"
         ></ol>
       </aside>
-      <main class="dashboard">
-        <header class="page-header">
-          <div class="dashboard-heading">
-            <p class="eyebrow">NHANES · 1988–2018</p>
-            <button
-              class="sql-toggle"
-              id="sqlActivityToggle"
-              type="button"
-              aria-controls="sqlActivity"
-              aria-expanded="false"
-              hidden
-            >
-              Show SQL activity
-            </button>
-          </div>
-          <h1>CareCenter Insights</h1>
-          <p class="intro">
-            Explore health, medication, and dietary trends from the survey
-            database
-          </p>
-          <output id="dashboardStatus" class="status" aria-live="polite">
-            Loading chart data…
-          </output>
-          <a class="validation-link" href="#dataValidation"
-            >Database validation</a
-          >
-        </header>
-
-        <div id="surveyCharts"></div>
-        <div id="medicationWorkflow"></div>
-        <div id="dataValidation"></div>
-        <noscript
-          >Enable JavaScript to load the dashboard and validation
-          exercises</noscript
-        >
-      </main>
     </div>
     <script type="importmap">
       {
@@ -112,7 +112,7 @@
           "./scripts/dashboard.js": "./scripts/dashboard.js?v=diabetes-chart-1",
           "./scripts/database_operations.js": "./scripts/database_operations.js?v=survey-stories-2",
           "./scripts/data_validation.js": "./scripts/data_validation.js?v=rollback-inputs-2",
-          "./scripts/sql_activity.js": "./scripts/sql_activity.js?v=sql-results-1"
+          "./scripts/sql_activity.js": "./scripts/sql_activity.js?v=sql-overlay-1"
         }
       }
     </script>

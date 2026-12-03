@@ -5,16 +5,14 @@ const clear = document.getElementById("sqlActivityClear");
 const history = document.getElementById("sqlActivityHistory");
 const empty = document.getElementById("sqlActivityEmpty");
 const count = document.getElementById("sqlActivityCount");
-const narrowScreen = window.matchMedia("(max-width: 900px)");
 const limit = 30;
 const dateFormat = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" });
 
-function setExpanded(expanded, restoreFocus = false) {
+function setExpanded(expanded) {
   panel.hidden = !expanded;
-  panel.closest(".dashboard-shell").classList.toggle("sql-pane-open", expanded);
   toggle.setAttribute("aria-expanded", String(expanded));
   toggle.textContent = expanded ? "Hide SQL activity" : "Show SQL activity";
-  if (restoreFocus) toggle.focus();
+  (expanded ? minimize : toggle).focus({ preventScroll: true });
 }
 
 function updateCount() {
@@ -112,11 +110,8 @@ export function recordSQLActivity(label, queries, requestFailed) {
   updateCount();
 }
 
-toggle.addEventListener("click", () => {
-  setExpanded(panel.hidden);
-  if (!panel.hidden && narrowScreen.matches) minimize.focus();
-});
-minimize.addEventListener("click", () => setExpanded(false, true));
+toggle.addEventListener("click", () => setExpanded(panel.hidden));
+minimize.addEventListener("click", () => setExpanded(false));
 clear.addEventListener("click", () => {
   history.replaceChildren();
   updateCount();
@@ -127,9 +122,8 @@ document.addEventListener("keydown", (event) => {
     !panel.hidden &&
     panel.contains(document.activeElement)
   ) {
-    setExpanded(false, true);
+    setExpanded(false);
   }
 });
 toggle.hidden = false;
-setExpanded(!narrowScreen.matches);
 updateCount();
